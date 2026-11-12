@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -7,9 +8,10 @@ use App\Http\Controllers\BarangController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\BarangMasukController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\BarangKeluarController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\UserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -17,6 +19,7 @@ use App\Http\Controllers\LaporanController;
 |--------------------------------------------------------------------------
 */
 
+// HALAMAN UTAMA
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
@@ -35,40 +38,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | MASTER DATA - BISA DILIHAT ADMIN & USER
+    | MASTER DATA - ADMIN DAN USER BISA MELIHAT
     |--------------------------------------------------------------------------
     */
 
-    // =========================
     // BARANG
-    // =========================
-
     Route::get('/barang', [BarangController::class, 'index'])
         ->name('barang.index');
 
     Route::get('/barang/{barang}', [BarangController::class, 'show'])
+        ->whereNumber('barang')
         ->name('barang.show');
 
 
-    // =========================
     // KATEGORI
-    // =========================
-
     Route::get('/kategori', [KategoriController::class, 'index'])
         ->name('kategori.index');
 
     Route::get('/kategori/{kategori}', [KategoriController::class, 'show'])
+        ->whereNumber('kategori')
         ->name('kategori.show');
 
 
-    // =========================
     // SUPPLIER
-    // =========================
-
     Route::get('/supplier', [SupplierController::class, 'index'])
         ->name('supplier.index');
 
     Route::get('/supplier/{supplier}', [SupplierController::class, 'show'])
+        ->whereNumber('supplier')
         ->name('supplier.show');
 
 
@@ -80,7 +77,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:admin')->group(function () {
 
-        // Barang
+        // BARANG
         Route::get('/barang/create', [BarangController::class, 'create'])
             ->name('barang.create');
 
@@ -88,16 +85,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('barang.store');
 
         Route::get('/barang/{barang}/edit', [BarangController::class, 'edit'])
+            ->whereNumber('barang')
             ->name('barang.edit');
 
         Route::put('/barang/{barang}', [BarangController::class, 'update'])
+            ->whereNumber('barang')
             ->name('barang.update');
 
         Route::delete('/barang/{barang}', [BarangController::class, 'destroy'])
+            ->whereNumber('barang')
             ->name('barang.destroy');
 
 
-        // Kategori
+        // KATEGORI
         Route::get('/kategori/create', [KategoriController::class, 'create'])
             ->name('kategori.create');
 
@@ -105,16 +105,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('kategori.store');
 
         Route::get('/kategori/{kategori}/edit', [KategoriController::class, 'edit'])
+            ->whereNumber('kategori')
             ->name('kategori.edit');
 
         Route::put('/kategori/{kategori}', [KategoriController::class, 'update'])
+            ->whereNumber('kategori')
             ->name('kategori.update');
 
         Route::delete('/kategori/{kategori}', [KategoriController::class, 'destroy'])
+            ->whereNumber('kategori')
             ->name('kategori.destroy');
 
 
-        // Supplier
+        // SUPPLIER
         Route::get('/supplier/create', [SupplierController::class, 'create'])
             ->name('supplier.create');
 
@@ -122,32 +125,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('supplier.store');
 
         Route::get('/supplier/{supplier}/edit', [SupplierController::class, 'edit'])
+            ->whereNumber('supplier')
             ->name('supplier.edit');
 
         Route::put('/supplier/{supplier}', [SupplierController::class, 'update'])
+            ->whereNumber('supplier')
             ->name('supplier.update');
 
         Route::delete('/supplier/{supplier}', [SupplierController::class, 'destroy'])
+            ->whereNumber('supplier')
             ->name('supplier.destroy');
     });
 
 
     /*
     |--------------------------------------------------------------------------
-    | TRANSAKSI - ADMIN & USER
+    | TRANSAKSI - ADMIN DAN USER
     |--------------------------------------------------------------------------
     */
 
-    // Barang Masuk
     Route::resource('barang-masuk', BarangMasukController::class);
 
-    // Barang Keluar
     Route::resource('barang-keluar', BarangKeluarController::class);
 
 
     /*
     |--------------------------------------------------------------------------
-    | LAPORAN - ADMIN & USER
+    | LAPORAN - ADMIN DAN USER
     |--------------------------------------------------------------------------
     */
 
@@ -169,16 +173,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     | KELOLA PENGGUNA - ADMIN SAJA
     |--------------------------------------------------------------------------
     */
-Route::middleware('role:admin')->group(function () {
 
-    Route::resource('users', \App\Http\Controllers\UserController::class)
-        ->except(['show']);
-});
+    Route::middleware('role:admin')->group(function () {
+
+        Route::resource('users', UserController::class)
+            ->except(['show']);
+    });
 
 
     /*
     |--------------------------------------------------------------------------
-    | PROFILE - ADMIN & USER
+    | PROFILE - ADMIN DAN USER
     |--------------------------------------------------------------------------
     */
 
@@ -194,13 +199,13 @@ Route::middleware('role:admin')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | PENDAPATAN - ADMIN & USER
+    | PENDAPATAN
     |--------------------------------------------------------------------------
     */
 
     Route::get('/pendapatan', [DashboardController::class, 'pendapatan'])
         ->name('pendapatan.index');
-});
 
+});
 
 require __DIR__.'/auth.php';

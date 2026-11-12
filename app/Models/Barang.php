@@ -18,6 +18,7 @@ class Barang extends Model
         'satuan',
         'harga_beli',
         'harga_jual',
+        'gambar',
     ];
 
     public function kategori()
@@ -34,10 +35,9 @@ class Barang extends Model
     {
         return $this->hasMany(BarangMasuk::class);
     }
-    
+
     public function barangKeluars()
     {
         return $this->hasMany(BarangKeluar::class);
     }
-    
 }
