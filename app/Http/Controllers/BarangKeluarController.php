@@ -5,17 +5,42 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\BarangKeluar;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BarangKeluarController extends Controller
 {
     /**
      * Menampilkan daftar barang keluar.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $barangKeluars = BarangKeluar::with('barang')
+        $query = BarangKeluar::with('barang');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+
+            $query->whereHas('barang', function ($q) use ($search) {
+                $q->where('nama_barang', 'like', '%' . $search . '%');
+            });
+        }
+
+        if ($request->filled('jenis_transaksi')) {
+            $query->where('jenis_transaksi', $request->jenis_transaksi);
+        }
+
+        if ($request->filled('tanggal_mulai')) {
+            $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
+        }
+
+        if ($request->filled('tanggal_akhir')) {
+            $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
+        }
+
+        $barangKeluars = $query
             ->orderBy('id', 'asc')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('transaksi.barang_keluar.index', compact('barangKeluars'));
     }
@@ -33,117 +58,161 @@ class BarangKeluarController extends Controller
     /**
      * Simpan barang keluar.
      */
-   public function store(Request $request)
-{
-    $request->validate([
-        'barang_id'   => 'required|exists:barangs,id',
-        'jumlah'      => 'required|integer|min:1',
-        'tanggal'     => 'required|date',
-        'keterangan'  => 'nullable|max:255',
-    ]);
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'barang_id'       => 'required|exists:barangs,id',
+            'jumlah'          => 'required|integer|min:1',
+            'jenis_transaksi' => 'required|in:penjualan,internal,lainnya',
+            'tanggal'         => 'required|date',
+            'keterangan'      => 'nullable|max:255',
+        ]);
 
-    $barang = Barang::findOrFail($request->barang_id);
+        DB::transaction(function () use ($validated) {
 
-    // Validasi stok
-    if ($request->jumlah > $barang->stok) {
+            $barang = Barang::whereKey($validated['barang_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        return back()
-            ->withInput()
-            ->withErrors([
-                'jumlah' => 'Stok barang tidak mencukupi.'
+            if ($validated['jumlah'] > $barang->stok) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Stok barang tidak mencukupi.',
+                ]);
+            }
+
+            $barangKeluar = BarangKeluar::create([
+                'barang_id'       => $validated['barang_id'],
+                'jumlah'          => $validated['jumlah'],
+                'harga_jual'      => $barang->harga_jual,
+                'jenis_transaksi' => $validated['jenis_transaksi'],
+                'tanggal'         => $validated['tanggal'],
+                'keterangan'      => $validated['keterangan'] ?? null,
             ]);
 
+            $barang->decrement('stok', $validated['jumlah']);
+
+            // Buat pemasukan otomatis hanya untuk penjualan
+            if ($validated['jenis_transaksi'] === 'penjualan') {
+                $barangKeluar->pemasukan()->create([
+                    'jenis_pemasukan' => 'penjualan',
+                    'nama_pemasukan'  => 'Penjualan: ' . $barang->nama_barang,
+                    'nominal'         => $validated['jumlah'] * $barang->harga_jual,
+                    'tanggal'         => $validated['tanggal'],
+                    'keterangan'      => $validated['keterangan'] ?? null,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('barang-keluar.index')
+            ->with('success', 'Barang keluar berhasil ditambahkan.');
     }
-
-    BarangKeluar::create([
-        'barang_id'   => $request->barang_id,
-        'jumlah'      => $request->jumlah,
-        'tanggal'     => $request->tanggal,
-        'keterangan'  => $request->keterangan,
-    ]);
-
-    // Kurangi stok
-    $barang->decrement('stok', $request->jumlah);
-
-    return redirect()
-        ->route('barang-keluar.index')
-        ->with('success', 'Barang keluar berhasil ditambahkan.');
-}
 
     /**
      * Form edit.
      */
-   public function edit(BarangKeluar $barangKeluar)
-{
-    $barangs = Barang::orderBy('nama_barang')->get();
+    public function edit(BarangKeluar $barangKeluar)
+    {
+        $barangs = Barang::orderBy('nama_barang')->get();
 
-    return view(
-        'transaksi.barang_keluar.edit',
-        compact('barangKeluar', 'barangs')
-    );
-}
+        return view(
+            'transaksi.barang_keluar.edit',
+            compact('barangKeluar', 'barangs')
+        );
+    }
 
     /**
      * Update barang keluar.
      */
-   public function update(Request $request, BarangKeluar $barangKeluar)
-{
-    $request->validate([
-        'barang_id' => 'required|exists:barangs,id',
-        'jumlah' => 'required|integer|min:1',
-        'tanggal' => 'required|date',
-        'keterangan' => 'nullable|max:255',
-    ]);
+    public function update(Request $request, BarangKeluar $barangKeluar)
+    {
+        $validated = $request->validate([
+            'barang_id'       => 'required|exists:barangs,id',
+            'jumlah'          => 'required|integer|min:1',
+            'jenis_transaksi' => 'required|in:penjualan,internal,lainnya',
+            'tanggal'         => 'required|date',
+            'keterangan'      => 'nullable|max:255',
+        ]);
 
-    // Kembalikan stok lama
-    $barangLama = Barang::findOrFail($barangKeluar->barang_id);
-    $barangLama->increment('stok', $barangKeluar->jumlah);
+        DB::transaction(function () use ($validated, $barangKeluar) {
 
-    // Barang yang dipilih setelah diedit
-    $barangBaru = Barang::findOrFail($request->barang_id);
+            $ids = collect([
+                $barangKeluar->barang_id,
+                (int) $validated['barang_id'],
+            ])->unique()->sort()->values();
 
-    // Cek stok
-    if ($request->jumlah > $barangBaru->stok) {
+            $barangs = Barang::whereIn('id', $ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-        // Balikin lagi stok lama karena update dibatalkan
-        $barangLama->decrement('stok', $barangKeluar->jumlah);
+            $barangLama = $barangs->get($barangKeluar->barang_id);
+            $barangBaru = $barangs->get((int) $validated['barang_id']);
 
-        return back()
-            ->withInput()
-            ->withErrors([
-                'jumlah' => 'Stok barang tidak mencukupi.'
+            // Kembalikan stok transaksi lama
+            $barangLama->increment('stok', $barangKeluar->jumlah);
+
+            if ($validated['jumlah'] > $barangBaru->fresh()->stok) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Stok barang tidak mencukupi.',
+                ]);
+            }
+
+            // Kurangi stok barang baru
+            $barangBaru->decrement('stok', $validated['jumlah']);
+
+            // Simpan perubahan transaksi
+            $barangKeluar->update([
+                'barang_id'       => $validated['barang_id'],
+                'jumlah'          => $validated['jumlah'],
+                'harga_jual'      => $barangBaru->harga_jual,
+                'jenis_transaksi' => $validated['jenis_transaksi'],
+                'tanggal'         => $validated['tanggal'],
+                'keterangan'      => $validated['keterangan'] ?? null,
             ]);
+
+            // Sinkronisasi pemasukan otomatis
+            if ($validated['jenis_transaksi'] === 'penjualan') {
+                $barangKeluar->pemasukan()->updateOrCreate([], [
+                    'jenis_pemasukan' => 'penjualan',
+                    'nama_pemasukan'  => 'Penjualan: ' . $barangBaru->nama_barang,
+                    'nominal'         => $validated['jumlah'] * $barangBaru->harga_jual,
+                    'tanggal'         => $validated['tanggal'],
+                    'keterangan'      => $validated['keterangan'] ?? null,
+                ]);
+            } else {
+                $barangKeluar->pemasukan()->delete();
+            }
+        });
+
+        return redirect()
+            ->route('barang-keluar.index')
+            ->with('success', 'Data berhasil diperbarui.');
     }
-
-    // Kurangi stok baru
-    $barangBaru->decrement('stok', $request->jumlah);
-
-    $barangKeluar->update([
-        'barang_id' => $request->barang_id,
-        'jumlah' => $request->jumlah,
-        'tanggal' => $request->tanggal,
-        'keterangan' => $request->keterangan,
-    ]);
-
-    return redirect()
-        ->route('barang-keluar.index')
-        ->with('success', 'Data berhasil diperbarui.');
-}
 
     /**
      * Hapus barang keluar.
      */
-   public function destroy(BarangKeluar $barangKeluar)
-{
-    $barang = Barang::findOrFail($barangKeluar->barang_id);
+    public function destroy(BarangKeluar $barangKeluar)
+    {
+        DB::transaction(function () use ($barangKeluar) {
 
-    // Kembalikan stok
-    $barang->increment('stok', $barangKeluar->jumlah);
+            $barang = Barang::whereKey($barangKeluar->barang_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-    $barangKeluar->delete();
+            // Kembalikan stok
+            $barang->increment('stok', $barangKeluar->jumlah);
 
-    return redirect()
-        ->route('barang-keluar.index')
-        ->with('success', 'Data berhasil dihapus.');
-}
+            // Hapus pemasukan terkait jika ada
+            $barangKeluar->pemasukan()->delete();
+
+            $barangKeluar->delete();
+        });
+
+        return redirect()
+            ->route('barang-keluar.index')
+            ->with('success', 'Data berhasil dihapus.');
+    }
 }

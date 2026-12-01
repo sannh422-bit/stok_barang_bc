@@ -1,8 +1,8 @@
+
 <aside class="sidebar">
 
     <!-- Logo -->
     <div class="sidebar-header text-center py-4">
-
         <h4 class="text-white fw-bold mb-1">
             Business Center
         </h4>
@@ -10,7 +10,6 @@
         <small class="text-white-50">
             SMKN 5 Kabupaten Tangerang
         </small>
-
     </div>
 
     <!-- Menu -->
@@ -20,10 +19,8 @@
         <li class="nav-item mb-2">
             <a href="{{ route('dashboard') }}"
                class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
-
                 <i class="bi bi-speedometer2 me-2"></i>
                 Dashboard
-
             </a>
         </li>
 
@@ -32,36 +29,27 @@
             MASTER DATA
         </li>
 
-        <!-- Barang -->
         <li class="nav-item">
             <a href="{{ route('barang.index') }}"
                class="nav-link {{ request()->routeIs('barang.*') ? 'active' : '' }}">
-
                 <i class="bi bi-box-seam me-2"></i>
                 Barang
-
             </a>
         </li>
 
-        <!-- Kategori -->
         <li class="nav-item">
             <a href="{{ route('kategori.index') }}"
                class="nav-link {{ request()->routeIs('kategori.*') ? 'active' : '' }}">
-
                 <i class="bi bi-tags me-2"></i>
                 Kategori
-
             </a>
         </li>
 
-        <!-- Supplier -->
         <li class="nav-item">
             <a href="{{ route('supplier.index') }}"
                class="nav-link {{ request()->routeIs('supplier.*') ? 'active' : '' }}">
-
                 <i class="bi bi-truck me-2"></i>
                 Supplier
-
             </a>
         </li>
 
@@ -70,58 +58,92 @@
             TRANSAKSI
         </li>
 
-        <!-- Barang Masuk -->
         <li class="nav-item">
             <a href="{{ route('barang-masuk.index') }}"
                class="nav-link {{ request()->routeIs('barang-masuk.*') ? 'active' : '' }}">
-
                 <i class="bi bi-box-arrow-in-down me-2"></i>
                 Barang Masuk
-
             </a>
         </li>
 
-        <!-- Barang Keluar -->
         <li class="nav-item">
             <a href="{{ route('barang-keluar.index') }}"
                class="nav-link {{ request()->routeIs('barang-keluar.*') ? 'active' : '' }}">
-
                 <i class="bi bi-box-arrow-up me-2"></i>
                 Barang Keluar
-
             </a>
         </li>
+
+        <li class="nav-item">
+            <a href="{{ route('barang-rusak.index') }}"
+               class="nav-link {{ request()->routeIs('barang-rusak.*') ? 'active' : '' }}">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Barang Rusak
+            </a>
+        </li>
+
+        @if(auth()->user()->role === 'admin')
+
+            <!-- KEUANGAN -->
+            <li class="mt-3 mb-2 text-white-50 small fw-bold">
+                KEUANGAN
+            </li>
+
+            <li class="nav-item">
+                <a href="{{ route('modal.index') }}"
+                   class="nav-link {{ request()->routeIs('modal.*') ? 'active' : '' }}">
+                    <i class="bi bi-wallet2 me-2"></i>
+                    Modal
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a href="{{ route('pengeluaran.index') }}"
+                   class="nav-link {{ request()->routeIs('pengeluaran.*') ? 'active' : '' }}">
+                    <i class="bi bi-cash-stack me-2"></i>
+                    Pengeluaran
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a href="{{ route('pemasukan.index') }}"
+                   class="nav-link {{ request()->routeIs('pemasukan.*') ? 'active' : '' }}">
+                    <i class="bi bi-cash-coin me-2"></i>
+                    Pemasukan
+                </a>
+            </li>
+
+        @endif
 
         <!-- LAPORAN -->
         <li class="mt-3 mb-2 text-white-50 small fw-bold">
             LAPORAN
         </li>
 
-        <!-- Laporan -->
         <li class="nav-item">
             <a href="{{ route('laporan.stok') }}"
                class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}">
-
                 <i class="bi bi-file-earmark-text me-2"></i>
                 Laporan
-
             </a>
         </li>
 
-        <!-- USERS -->
-        <li class="mt-3 mb-2 text-white-50 small fw-bold">
-            PENGATURAN
-        </li>
+        <!-- PENGATURAN -->
+        @if(auth()->user()->role === 'admin')
 
-        <li class="nav-item">
-            <a href="{{ route('users.index') }}"
-               class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
+            <li class="mt-3 mb-2 text-white-50 small fw-bold">
+                PENGATURAN
+            </li>
 
-                <i class="bi bi-people me-2"></i>
-                Pengguna
+            <li class="nav-item">
+                <a href="{{ route('users.index') }}"
+                   class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
+                    <i class="bi bi-people me-2"></i>
+                    Pengguna
+                </a>
+            </li>
 
-            </a>
-        </li>
+        @endif
 
     </ul>
 

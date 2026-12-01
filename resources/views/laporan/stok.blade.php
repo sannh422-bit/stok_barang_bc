@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Laporan Stok')
@@ -24,13 +25,11 @@
             class="btn btn-primary">
 
             <i class="bi bi-printer me-1"></i>
-
             Cetak Laporan
 
         </button>
 
     </div>
-
 
     {{-- HEADER KHUSUS CETAK --}}
     <div class="print-header d-none text-center mb-4">
@@ -57,22 +56,15 @@
 
     </div>
 
-
     {{-- PILIH LAPORAN --}}
     <div class="card border-0 shadow-sm mb-4 no-print">
 
         <div class="card-header bg-white">
-
             <h5 class="fw-bold mb-0">
-
                 <i class="bi bi-file-earmark-text text-primary me-2"></i>
-
                 Pilih Laporan
-
             </h5>
-
         </div>
-
 
         <div class="card-body">
 
@@ -80,23 +72,16 @@
 
                 {{-- LAPORAN STOK --}}
                 <div class="col-md-6 col-lg-3">
-
-                    <a
-                        href="{{ route('laporan.stok') }}"
-                        class="text-decoration-none">
+                    <a href="{{ route('laporan.stok') }}"
+                       class="text-decoration-none">
 
                         <div class="border rounded p-3 h-100 bg-primary text-white">
-
                             <div class="d-flex align-items-center">
-
                                 <div class="me-3">
-
                                     <i class="bi bi-box-seam fs-2"></i>
-
                                 </div>
 
                                 <div>
-
                                     <h6 class="fw-bold mb-1">
                                         Laporan Stok
                                     </h6>
@@ -104,37 +89,25 @@
                                     <small>
                                         Melihat kondisi stok seluruh barang.
                                     </small>
-
                                 </div>
-
                             </div>
-
                         </div>
 
                     </a>
-
                 </div>
-
 
                 {{-- LAPORAN BARANG MASUK --}}
                 <div class="col-md-6 col-lg-3">
-
-                    <a
-                        href="{{ route('laporan.barang-masuk') }}"
-                        class="text-decoration-none">
+                    <a href="{{ route('laporan.barang-masuk') }}"
+                       class="text-decoration-none">
 
                         <div class="border rounded p-3 h-100 bg-white">
-
                             <div class="d-flex align-items-center">
-
                                 <div class="me-3">
-
                                     <i class="bi bi-box-arrow-in-down fs-2 text-success"></i>
-
                                 </div>
 
                                 <div>
-
                                     <h6 class="fw-bold mb-1 text-dark">
                                         Laporan Barang Masuk
                                     </h6>
@@ -142,37 +115,25 @@
                                     <small class="text-muted">
                                         Melihat riwayat barang yang masuk.
                                     </small>
-
                                 </div>
-
                             </div>
-
                         </div>
 
                     </a>
-
                 </div>
-
 
                 {{-- LAPORAN BARANG KELUAR --}}
                 <div class="col-md-6 col-lg-3">
-
-                    <a
-                        href="{{ route('laporan.barang-keluar') }}"
-                        class="text-decoration-none">
+                    <a href="{{ route('laporan.barang-keluar') }}"
+                       class="text-decoration-none">
 
                         <div class="border rounded p-3 h-100 bg-white">
-
                             <div class="d-flex align-items-center">
-
                                 <div class="me-3">
-
                                     <i class="bi bi-box-arrow-up fs-2 text-danger"></i>
-
                                 </div>
 
                                 <div>
-
                                     <h6 class="fw-bold mb-1 text-dark">
                                         Laporan Barang Keluar
                                     </h6>
@@ -180,37 +141,25 @@
                                     <small class="text-muted">
                                         Melihat riwayat barang yang keluar.
                                     </small>
-
                                 </div>
-
                             </div>
-
                         </div>
 
                     </a>
-
                 </div>
-
 
                 {{-- LAPORAN PENDAPATAN --}}
                 <div class="col-md-6 col-lg-3">
-
-                    <a
-                        href="{{ route('laporan.pendapatan') }}"
-                        class="text-decoration-none">
+                    <a href="{{ route('laporan.pendapatan') }}"
+                       class="text-decoration-none">
 
                         <div class="border rounded p-3 h-100 bg-white">
-
                             <div class="d-flex align-items-center">
-
                                 <div class="me-3">
-
                                     <i class="bi bi-cash-stack fs-2 text-warning"></i>
-
                                 </div>
 
                                 <div>
-
                                     <h6 class="fw-bold mb-1 text-dark">
                                         Laporan Pendapatan
                                     </h6>
@@ -218,23 +167,17 @@
                                     <small class="text-muted">
                                         Melihat rekap pendapatan penjualan.
                                     </small>
-
                                 </div>
-
                             </div>
-
                         </div>
 
                     </a>
-
                 </div>
 
             </div>
 
         </div>
-
     </div>
-
 
     {{-- JUDUL LAPORAN STOK --}}
     <div class="mb-3 no-print">
@@ -249,28 +192,19 @@
 
     </div>
 
-
     {{-- FILTER --}}
     <div class="card border-0 shadow-sm mb-4 no-print">
 
         <div class="card-header bg-white">
-
             <h5 class="fw-bold mb-0">
-
                 <i class="bi bi-funnel text-primary me-2"></i>
-
                 Filter Laporan
-
             </h5>
-
         </div>
-
 
         <div class="card-body">
 
-            <form
-                action="{{ route('laporan.stok') }}"
-                method="GET">
+            <form action="{{ route('laporan.stok') }}" method="GET">
 
                 <div class="row g-3 align-items-end">
 
@@ -298,7 +232,6 @@
 
                     </div>
 
-
                     {{-- KATEGORI --}}
                     <div class="col-md-3">
 
@@ -306,9 +239,7 @@
                             Kategori
                         </label>
 
-                        <select
-                            name="kategori_id"
-                            class="form-select">
+                        <select name="kategori_id" class="form-select">
 
                             <option value="">
                                 Semua Kategori
@@ -330,7 +261,6 @@
 
                     </div>
 
-
                     {{-- STATUS --}}
                     <div class="col-md-2">
 
@@ -338,63 +268,47 @@
                             Status Stok
                         </label>
 
-                        <select
-                            name="status"
-                            class="form-select">
+                        <select name="status" class="form-select">
 
                             <option value="">
                                 Semua Status
                             </option>
 
-                            <option
-                                value="aman"
+                            <option value="aman"
                                 {{ request('status') == 'aman' ? 'selected' : '' }}>
-
                                 Aman
-
                             </option>
 
-                            <option
-                                value="menipis"
+                            <option value="menipis"
                                 {{ request('status') == 'menipis' ? 'selected' : '' }}>
-
                                 Menipis
-
                             </option>
 
-                            <option
-                                value="habis"
+                            <option value="habis"
                                 {{ request('status') == 'habis' ? 'selected' : '' }}>
-
                                 Habis
-
                             </option>
 
                         </select>
 
                     </div>
 
-
                     {{-- TOMBOL --}}
                     <div class="col-md-2">
 
                         <div class="d-flex gap-2">
 
-                            <button
-                                type="submit"
+                            <button type="submit"
                                 class="btn btn-primary flex-grow-1">
 
                                 <i class="bi bi-search me-1"></i>
-
                                 Cari
 
                             </button>
 
-
-                            <a
-                                href="{{ route('laporan.stok') }}"
-                                class="btn btn-light border"
-                                title="Reset Filter">
+                            <a href="{{ route('laporan.stok') }}"
+                               class="btn btn-light border"
+                               title="Reset Filter">
 
                                 <i class="bi bi-arrow-clockwise"></i>
 
@@ -409,9 +323,7 @@
             </form>
 
         </div>
-
     </div>
-
 
     {{-- HASIL FILTER --}}
     @if(request()->filled('search') ||
@@ -419,146 +331,71 @@
         request()->filled('status'))
 
         <div class="alert alert-light border mb-4 no-print">
-
             <i class="bi bi-info-circle me-2"></i>
-
             Menampilkan hasil berdasarkan filter yang dipilih.
-
         </div>
 
     @endif
 
-
     {{-- RINGKASAN STOK --}}
     <div class="row g-3 mb-4 no-print">
 
-        {{-- TOTAL BARANG --}}
         <div class="col-xl col-md-4">
-
             <div class="card border-0 shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Total Barang
-                    </small>
-
-                    <h3 class="fw-bold mt-2 mb-0">
-                        {{ $totalBarang }}
-                    </h3>
-
+                    <small class="text-muted">Total Barang</small>
+                    <h3 class="fw-bold mt-2 mb-0">{{ $totalBarang }}</h3>
                 </div>
-
             </div>
-
         </div>
 
-
-        {{-- TOTAL STOK --}}
         <div class="col-xl col-md-4">
-
             <div class="card border-0 shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Total Stok
-                    </small>
-
-                    <h3 class="fw-bold mt-2 mb-0">
-                        {{ $totalStok }}
-                    </h3>
-
+                    <small class="text-muted">Total Stok</small>
+                    <h3 class="fw-bold mt-2 mb-0">{{ $totalStok }}</h3>
                 </div>
-
             </div>
-
         </div>
 
-
-        {{-- STOK AMAN --}}
         <div class="col-xl col-md-4">
-
             <div class="card border-0 shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Stok Aman
-                    </small>
-
-                    <h3 class="fw-bold text-success mt-2 mb-0">
-                        {{ $stokAman }}
-                    </h3>
-
+                    <small class="text-muted">Stok Aman</small>
+                    <h3 class="fw-bold text-success mt-2 mb-0">{{ $stokAman }}</h3>
                 </div>
-
             </div>
-
         </div>
 
-
-        {{-- STOK MENIPIS --}}
         <div class="col-xl col-md-4">
-
             <div class="card border-0 shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Stok Menipis
-                    </small>
-
-                    <h3 class="fw-bold text-warning mt-2 mb-0">
-                        {{ $stokMenipis }}
-                    </h3>
-
+                    <small class="text-muted">Stok Menipis</small>
+                    <h3 class="fw-bold text-warning mt-2 mb-0">{{ $stokMenipis }}</h3>
                 </div>
-
             </div>
-
         </div>
 
-
-        {{-- STOK HABIS --}}
         <div class="col-xl col-md-4">
-
             <div class="card border-0 shadow-sm h-100">
-
                 <div class="card-body">
-
-                    <small class="text-muted">
-                        Stok Habis
-                    </small>
-
-                    <h3 class="fw-bold text-danger mt-2 mb-0">
-                        {{ $stokHabis }}
-                    </h3>
-
+                    <small class="text-muted">Stok Habis</small>
+                    <h3 class="fw-bold text-danger mt-2 mb-0">{{ $stokHabis }}</h3>
                 </div>
-
             </div>
-
         </div>
 
     </div>
-
 
     {{-- TABEL --}}
     <div class="card border-0 shadow-sm">
 
         <div class="card-header bg-white">
-
             <h5 class="fw-bold mb-0">
-
                 <i class="bi bi-box-seam text-primary me-2"></i>
-
                 Data Stok Barang
-
             </h5>
-
         </div>
-
 
         <div class="card-body p-0">
 
@@ -567,53 +404,19 @@
                 <table class="table table-hover align-middle mb-0">
 
                     <thead class="table-light">
-
                         <tr>
-
-                            <th width="60">
-                                No
-                            </th>
-
-                            <th>
-                                Kode Barang
-                            </th>
-
-                            <th>
-                                Nama Barang
-                            </th>
-
-                            <th>
-                                Kategori
-                            </th>
-
-                            <th>
-                                Supplier
-                            </th>
-
-                            <th class="text-center">
-                                Stok
-                            </th>
-
-                            <th>
-                                Satuan
-                            </th>
-
-                            <th class="text-end">
-                                Harga Beli
-                            </th>
-
-                            <th class="text-end">
-                                Harga Jual
-                            </th>
-
-                            <th class="text-center">
-                                Status
-                            </th>
-
+                            <th width="60">No</th>
+                            <th>Kode Barang</th>
+                            <th>Nama Barang</th>
+                            <th>Kategori</th>
+                            <th>Supplier</th>
+                            <th class="text-center">Stok</th>
+                            <th>Satuan</th>
+                            <th class="text-end">Harga Beli</th>
+                            <th class="text-end">Harga Jual</th>
+                            <th class="text-center">Status</th>
                         </tr>
-
                     </thead>
-
 
                     <tbody>
 
@@ -623,117 +426,70 @@
 
                             {{-- NO --}}
                             <td>
-                                {{ $loop->iteration }}
+                                {{ $barang->firstItem() + $loop->index }}
                             </td>
-
 
                             {{-- KODE --}}
                             <td>
-
                                 <span class="fw-semibold">
                                     {{ $item->kode_barang }}
                                 </span>
-
                             </td>
-
 
                             {{-- NAMA --}}
-                            <td>
-                                {{ $item->nama_barang }}
-                            </td>
-
+                            <td>{{ $item->nama_barang }}</td>
 
                             {{-- KATEGORI --}}
                             <td>
                                 {{ $item->kategori->nama_kategori ?? '-' }}
                             </td>
 
-
                             {{-- SUPPLIER --}}
                             <td>
                                 {{ $item->supplier->nama_supplier ?? '-' }}
                             </td>
 
-
                             {{-- STOK --}}
                             <td class="text-center">
 
                                 @if($item->stok <= 0)
-
                                     <span class="badge bg-dark">
                                         {{ $item->stok }}
                                     </span>
-
                                 @elseif($item->stok <= 5)
-
                                     <span class="badge bg-danger">
                                         {{ $item->stok }}
                                     </span>
-
                                 @else
-
                                     <span class="badge bg-success">
                                         {{ $item->stok }}
                                     </span>
-
                                 @endif
 
                             </td>
 
-
                             {{-- SATUAN --}}
-                            <td>
-                                {{ $item->satuan }}
-                            </td>
-
+                            <td>{{ $item->satuan }}</td>
 
                             {{-- HARGA BELI --}}
                             <td class="text-end">
-
-                                Rp {{ number_format(
-                                    $item->harga_beli,
-                                    0,
-                                    ',',
-                                    '.'
-                                ) }}
-
+                                Rp {{ number_format($item->harga_beli, 0, ',', '.') }}
                             </td>
-
 
                             {{-- HARGA JUAL --}}
                             <td class="text-end">
-
-                                Rp {{ number_format(
-                                    $item->harga_jual,
-                                    0,
-                                    ',',
-                                    '.'
-                                ) }}
-
+                                Rp {{ number_format($item->harga_jual, 0, ',', '.') }}
                             </td>
-
 
                             {{-- STATUS --}}
                             <td class="text-center">
 
                                 @if($item->stok <= 0)
-
-                                    <span class="badge bg-dark">
-                                        Habis
-                                    </span>
-
+                                    <span class="badge bg-dark">Habis</span>
                                 @elseif($item->stok <= 5)
-
-                                    <span class="badge bg-danger">
-                                        Menipis
-                                    </span>
-
+                                    <span class="badge bg-danger">Menipis</span>
                                 @else
-
-                                    <span class="badge bg-success">
-                                        Aman
-                                    </span>
-
+                                    <span class="badge bg-success">Aman</span>
                                 @endif
 
                             </td>
@@ -743,10 +499,7 @@
                     @empty
 
                         <tr>
-
-                            <td
-                                colspan="10"
-                                class="text-center py-5">
+                            <td colspan="10" class="text-center py-5">
 
                                 <i class="bi bi-inbox display-5 text-muted"></i>
 
@@ -763,7 +516,6 @@
                                 </small>
 
                             </td>
-
                         </tr>
 
                     @endforelse
@@ -775,6 +527,53 @@
             </div>
 
         </div>
+
+        {{-- INFORMASI DAN PAGINATION --}}
+        @if($barang->total() > 0)
+
+            <div class="card-body border-top no-print">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                    <small class="text-muted">
+                        Menampilkan
+                        {{ $barang->firstItem() }}
+                        sampai
+                        {{ $barang->lastItem() }}
+                        dari
+                        {{ $barang->total() }}
+                        data barang
+                    </small>
+
+                    @if($barang->lastPage() > 1)
+
+                        <nav aria-label="Navigasi halaman">
+
+                            <ul class="pagination mb-0">
+
+                                @foreach($barang->getUrlRange(1, $barang->lastPage()) as $page => $url)
+
+                                    <li class="page-item {{ $barang->currentPage() == $page ? 'active' : '' }}">
+
+                                        <a class="page-link" href="{{ $url }}">
+                                            {{ $page }}
+                                        </a>
+
+                                    </li>
+
+                                @endforeach
+
+                            </ul>
+
+                        </nav>
+
+                    @endif
+
+                </div>
+
+            </div>
+
+        @endif
 
     </div>
 

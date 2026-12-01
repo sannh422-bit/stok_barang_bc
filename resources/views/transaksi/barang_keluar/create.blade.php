@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Tambah Barang Keluar')
@@ -71,10 +72,47 @@
                         <input
                             type="number"
                             name="jumlah"
+                            min="1"
                             class="form-control @error('jumlah') is-invalid @enderror"
                             value="{{ old('jumlah') }}">
 
                         @error('jumlah')
+                            <div class="invalid-feedback">
+                                {{ $message }}
+                            </div>
+                        @enderror
+
+                    </div>
+
+                    {{-- Jenis Transaksi --}}
+                    <div class="col-md-6 mb-3">
+
+                        <label class="form-label">Jenis Transaksi</label>
+
+                        <select
+                            name="jenis_transaksi"
+                            class="form-select @error('jenis_transaksi') is-invalid @enderror">
+
+                            <option value="">Pilih Jenis Transaksi</option>
+
+                            <option value="penjualan"
+                                {{ old('jenis_transaksi', 'penjualan') == 'penjualan' ? 'selected' : '' }}>
+                                Penjualan
+                            </option>
+
+                            <option value="internal"
+                                {{ old('jenis_transaksi') == 'internal' ? 'selected' : '' }}>
+                                Pemakaian Internal
+                            </option>
+
+                            <option value="lainnya"
+                                {{ old('jenis_transaksi') == 'lainnya' ? 'selected' : '' }}>
+                                Lainnya
+                            </option>
+
+                        </select>
+
+                        @error('jenis_transaksi')
                             <div class="invalid-feedback">
                                 {{ $message }}
                             </div>
@@ -109,8 +147,14 @@
                         <input
                             type="text"
                             name="keterangan"
-                            class="form-control"
+                            class="form-control @error('keterangan') is-invalid @enderror"
                             value="{{ old('keterangan') }}">
+
+                        @error('keterangan')
+                            <div class="invalid-feedback">
+                                {{ $message }}
+                            </div>
+                        @enderror
 
                     </div>
 
@@ -118,7 +162,7 @@
 
                 <hr>
 
-                <button class="btn btn-primary">
+                <button type="submit" class="btn btn-primary">
 
                     <i class="bi bi-save me-2"></i>
 

@@ -11,15 +11,37 @@ use Illuminate\Support\Facades\Storage;
 class BarangController extends Controller
 {
     /**
-     * Menampilkan daftar barang.
+     * Menampilkan daftar barang dengan search, filter, dan pagination.
      */
-    public function index()
+    public function index(Request $request)
     {
         $barangs = Barang::with(['kategori', 'supplier'])
-            ->orderBy('id', 'asc')
-            ->get();
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->search;
 
-        return view('master.barang.index', compact('barangs'));
+                $query->where(function ($q) use ($search) {
+                    $q->where('kode_barang', 'like', "%{$search}%")
+                      ->orWhere('nama_barang', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->filled('kategori_id'), function ($query) use ($request) {
+                $query->where('kategori_id', $request->kategori_id);
+            })
+            ->when($request->filled('supplier_id'), function ($query) use ($request) {
+                $query->where('supplier_id', $request->supplier_id);
+            })
+            ->orderBy('id', 'asc')
+            ->paginate(10)
+            ->withQueryString();
+
+        $kategoris = Kategori::orderBy('nama_kategori')->get();
+        $suppliers = Supplier::orderBy('nama_supplier')->get();
+
+        return view('master.barang.index', compact(
+            'barangs',
+            'kategoris',
+            'suppliers'
+        ));
     }
 
     /**
@@ -95,12 +117,10 @@ class BarangController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            // Hapus gambar lama jika ada.
             if ($barang->gambar) {
                 Storage::disk('public')->delete($barang->gambar);
             }
 
-            // Simpan gambar baru.
             $validated['gambar'] = $request->file('gambar')
                 ->store('gambar-barang', 'public');
         }
@@ -117,7 +137,6 @@ class BarangController extends Controller
      */
     public function destroy(Barang $barang)
     {
-        // Hapus gambar dari storage jika ada.
         if ($barang->gambar) {
             Storage::disk('public')->delete($barang->gambar);
         }

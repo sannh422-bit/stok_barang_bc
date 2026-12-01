@@ -5,17 +5,40 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\BarangMasuk;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BarangMasukController extends Controller
 {
     /**
      * Menampilkan daftar barang masuk.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $barangMasuks = BarangMasuk::with('barang')
+        $query = BarangMasuk::with('barang');
+
+        // Pencarian berdasarkan nama barang
+        if ($request->filled('search')) {
+            $search = $request->search;
+
+            $query->whereHas('barang', function ($q) use ($search) {
+                $q->where('nama_barang', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Filter tanggal mulai
+        if ($request->filled('tanggal_mulai')) {
+            $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
+        }
+
+        // Filter tanggal akhir
+        if ($request->filled('tanggal_akhir')) {
+            $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
+        }
+
+        $barangMasuks = $query
             ->latest()
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('transaksi.barang_masuk.index', compact('barangMasuks'));
     }
@@ -31,100 +54,145 @@ class BarangMasukController extends Controller
     }
 
     /**
-     * Simpan data.
+     * Simpan data barang masuk dan catat pengeluaran otomatis.
      */
     public function store(Request $request)
-{
-    $request->validate([
-        'barang_id'   => 'required|exists:barangs,id',
-        'jumlah'      => 'required|integer|min:1',
-        'tanggal'     => 'required|date',
-        'keterangan'  => 'nullable|max:255',
-    ]);
+    {
+        $request->validate([
+            'barang_id'  => 'required|exists:barangs,id',
+            'jumlah'     => 'required|integer|min:1',
+            'tanggal'    => 'required|date',
+            'keterangan' => 'nullable|max:255',
+        ]);
 
-    $barang = Barang::findOrFail($request->barang_id);
+        DB::transaction(function () use ($request) {
 
-    BarangMasuk::create([
-        'barang_id'   => $request->barang_id,
-        'jumlah'      => $request->jumlah,
-        'tanggal'     => $request->tanggal,
-        'keterangan'  => $request->keterangan,
-    ]);
+            $barang = Barang::whereKey($request->barang_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-    // Tambah stok otomatis
-    $barang->increment('stok', $request->jumlah);
+            // Simpan transaksi barang masuk
+            $barangMasuk = BarangMasuk::create([
+                'barang_id'  => $request->barang_id,
+                'jumlah'     => $request->jumlah,
+                'tanggal'    => $request->tanggal,
+                'keterangan' => $request->keterangan,
+            ]);
 
-    return redirect()
-        ->route('barang-masuk.index')
-        ->with('success', 'Barang masuk berhasil ditambahkan.');
-}
+            // Tambahkan stok
+            $barang->increment('stok', $request->jumlah);
+
+            // Hitung total pengeluaran pembelian barang
+            $nominal = $request->jumlah * $barang->harga_beli;
+
+            // Catat pengeluaran secara otomatis
+            $barangMasuk->pengeluaran()->create([
+                'jenis_pengeluaran' => 'pembelian_barang',
+                'nama_pengeluaran'  => 'Pembelian Barang: ' . $barang->nama_barang,
+                'nominal'           => $nominal,
+                'tanggal'           => $request->tanggal,
+                'keterangan'        => $request->keterangan,
+            ]);
+        });
+
+        return redirect()
+            ->route('barang-masuk.index')
+            ->with('success', 'Barang masuk berhasil ditambahkan.');
+    }
 
     /**
      * Edit.
      */
-   public function edit(BarangMasuk $barangMasuk)
-{
-    $barangs = Barang::orderBy('nama_barang')->get();
+    public function edit(BarangMasuk $barangMasuk)
+    {
+        $barangs = Barang::orderBy('nama_barang')->get();
 
-    return view(
-        'transaksi.barang_masuk.edit',
-        compact('barangMasuk', 'barangs')
-    );
-}
-
-    /**
-     * Update.
-     */
-    public function update(Request $request, BarangMasuk $barangMasuk)
-{
-    $request->validate([
-        'barang_id' => 'required|exists:barangs,id',
-        'jumlah' => 'required|integer|min:1',
-        'tanggal' => 'required|date',
-        'keterangan' => 'nullable|max:255',
-    ]);
-
-    $barang = Barang::findOrFail($barangMasuk->barang_id);
-
-    // Kembalikan stok lama
-    $barang->decrement('stok', $barangMasuk->jumlah);
-
-    // Jika barang diganti
-    if ($barangMasuk->barang_id != $request->barang_id) {
-
-        $barang = Barang::findOrFail($request->barang_id);
-
+        return view(
+            'transaksi.barang_masuk.edit',
+            compact('barangMasuk', 'barangs')
+        );
     }
 
-    // Tambahkan stok baru
-    $barang->increment('stok', $request->jumlah);
+    /**
+     * Update barang masuk dan nominal pengeluaran.
+     */
+    public function update(Request $request, BarangMasuk $barangMasuk)
+    {
+        $request->validate([
+            'barang_id'  => 'required|exists:barangs,id',
+            'jumlah'     => 'required|integer|min:1',
+            'tanggal'    => 'required|date',
+            'keterangan' => 'nullable|max:255',
+        ]);
 
-    $barangMasuk->update([
-        'barang_id' => $request->barang_id,
-        'jumlah' => $request->jumlah,
-        'tanggal' => $request->tanggal,
-        'keterangan' => $request->keterangan,
-    ]);
+        DB::transaction(function () use ($request, $barangMasuk) {
 
-    return redirect()
-        ->route('barang-masuk.index')
-        ->with('success', 'Data berhasil diperbarui.');
-}
+            $barangLama = Barang::whereKey($barangMasuk->barang_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $barangBaru = Barang::whereKey($request->barang_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Kembalikan stok dari transaksi lama
+            $barangLama->decrement('stok', $barangMasuk->jumlah);
+
+            // Tambahkan stok berdasarkan transaksi baru
+            $barangBaru->increment('stok', $request->jumlah);
+
+            // Perbarui transaksi barang masuk
+            $barangMasuk->update([
+                'barang_id'  => $request->barang_id,
+                'jumlah'     => $request->jumlah,
+                'tanggal'    => $request->tanggal,
+                'keterangan' => $request->keterangan,
+            ]);
+
+            // Hitung ulang nominal pengeluaran
+            $nominal = $request->jumlah * $barangBaru->harga_beli;
+
+            // Perbarui catatan pengeluaran terkait
+            $barangMasuk->pengeluaran()->updateOrCreate(
+                [],
+                [
+                    'jenis_pengeluaran' => 'pembelian_barang',
+                    'nama_pengeluaran'  => 'Pembelian Barang: ' . $barangBaru->nama_barang,
+                    'nominal'           => $nominal,
+                    'tanggal'           => $request->tanggal,
+                    'keterangan'        => $request->keterangan,
+                ]
+            );
+        });
+
+        return redirect()
+            ->route('barang-masuk.index')
+            ->with('success', 'Data berhasil diperbarui.');
+    }
 
     /**
-     * Hapus.
+     * Hapus barang masuk dan catatan pengeluarannya.
      */
     public function destroy(BarangMasuk $barangMasuk)
-{
-    $barang = Barang::findOrFail($barangMasuk->barang_id);
+    {
+        DB::transaction(function () use ($barangMasuk) {
 
-    // Kurangi stok
-    $barang->decrement('stok', $barangMasuk->jumlah);
+            $barang = Barang::whereKey($barangMasuk->barang_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-    $barangMasuk->delete();
+            // Kurangi stok sesuai transaksi yang dihapus
+            $barang->decrement('stok', $barangMasuk->jumlah);
 
-    return redirect()
-        ->route('barang-masuk.index')
-        ->with('success', 'Data berhasil dihapus.');
-}
+            // Hapus catatan pengeluaran terkait
+            $barangMasuk->pengeluaran()->delete();
+
+            // Hapus transaksi barang masuk
+            $barangMasuk->delete();
+        });
+
+        return redirect()
+            ->route('barang-masuk.index')
+            ->with('success', 'Data berhasil dihapus.');
+    }
 }

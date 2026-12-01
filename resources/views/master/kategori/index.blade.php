@@ -6,27 +6,26 @@
 
 <div class="container-fluid">
 
-@if(session('success'))
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle me-2"></i>
+            {{ session('success') }}
+            <button class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
 
-<div class="alert alert-success alert-dismissible fade show">
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            {{ session('error') }}
+            <button class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
 
-    <i class="bi bi-check-circle me-2"></i>
-
-    {{ session('success') }}
-
-    <button
-        class="btn-close"
-        data-bs-dismiss="alert">
-    </button>
-
-</div>
-
-@endif
-    <!-- Header -->
+    {{-- Header --}}
     <div class="d-flex justify-content-between align-items-center mb-4">
 
         <div>
-
             <h3 class="fw-bold mb-1">
                 Data Kategori
             </h3>
@@ -34,107 +33,178 @@
             <p class="text-muted mb-0">
                 Kelola seluruh kategori barang Business Center.
             </p>
-
         </div>
 
-        <a href="{{ route('kategori.create') }}"
-           class="btn btn-primary">
-
-            <i class="bi bi-plus-circle me-2"></i>
-
-            Tambah Kategori
-
-        </a>
+        @if(auth()->user()->role === 'admin')
+            <a href="{{ route('kategori.create') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-2"></i>
+                Tambah Kategori
+            </a>
+        @endif
 
     </div>
 
-    <!-- Card -->
+    {{-- Card --}}
     <div class="card border-0 shadow-sm">
 
+        {{-- Pencarian --}}
+        <div class="card-body border-bottom">
+            <form action="{{ route('kategori.index') }}" method="GET">
+                <div class="row g-2">
+
+                    <div class="col-md-10">
+                        <input
+                            type="text"
+                            name="search"
+                            class="form-control"
+                            placeholder="Cari nama kategori..."
+                            value="{{ request('search') }}">
+                    </div>
+
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-fill">
+                            <i class="bi bi-search"></i>
+                            Cari
+                        </button>
+
+                        <a href="{{ route('kategori.index') }}"
+                           class="btn btn-secondary"
+                           title="Reset Filter">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </a>
+                    </div>
+
+                </div>
+            </form>
+        </div>
+
+        {{-- Tabel --}}
         <div class="card-body p-0">
 
-            <table class="table table-hover align-middle mb-0">
+            <div class="table-responsive">
 
-                <thead class="table-light">
+                <table class="table table-hover align-middle mb-0">
 
-                    <tr>
+                    <thead class="table-light">
+                        <tr>
+                            <th width="80">No</th>
+                            <th>Nama Kategori</th>
+                            <th>Deskripsi</th>
 
-                        <th width="80">No</th>
-                        <th>Nama Kategori</th>
-                        <th>Deskripsi</th>
-                        <th width="180">Aksi</th>
+                            @if(auth()->user()->role === 'admin')
+                                <th width="180">Aksi</th>
+                            @endif
+                        </tr>
+                    </thead>
 
-                    </tr>
+                    <tbody>
 
-                </thead>
+                        @forelse($kategoris as $kategori)
 
-               <tbody>
+                            <tr>
 
-    @forelse($kategoris as $kategori)
+                                <td>
+                                    {{ $kategoris->firstItem() + $loop->index }}
+                                </td>
 
-        <tr>
+                                <td>
+                                    {{ $kategori->nama_kategori }}
+                                </td>
 
-            <td>
-                {{ $loop->iteration }}
-            </td>
+                                <td>
+                                    {{ $kategori->deskripsi ?? '-' }}
+                                </td>
 
-            <td>
-                {{ $kategori->nama_kategori }}
-            </td>
+                                @if(auth()->user()->role === 'admin')
+                                    <td>
 
-            <td>
-                {{ $kategori->deskripsi ?? '-' }}
-            </td>
+                                        <a
+                                            href="{{ route('kategori.edit', $kategori->id) }}"
+                                            class="btn btn-warning btn-sm">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
 
-            <td>
+                                        <form
+                                            action="{{ route('kategori.destroy', $kategori->id) }}"
+                                            method="POST"
+                                            class="d-inline">
 
-                <a href="{{ route('kategori.edit',$kategori->id) }}"
-                   class="btn btn-warning btn-sm">
+                                            @csrf
+                                            @method('DELETE')
 
-                    <i class="bi bi-pencil-square"></i>
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger btn-sm"
+                                                onclick="return confirm('Hapus kategori ini?')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
 
-                </a>
+                                        </form>
 
-                <form
-                    action="{{ route('kategori.destroy',$kategori->id) }}"
-                    method="POST"
-                    class="d-inline">
+                                    </td>
+                                @endif
 
-                    @csrf
-                    @method('DELETE')
+                            </tr>
 
-                    <button
-                        class="btn btn-danger btn-sm"
-                        onclick="return confirm('Hapus kategori ini?')">
+                        @empty
 
-                        <i class="bi bi-trash"></i>
+                            <tr>
+                                <td colspan="{{ auth()->user()->role === 'admin' ? 4 : 3 }}"
+                                    class="text-center py-5">
+                                    Data kategori tidak ditemukan.
+                                </td>
+                            </tr>
 
-                    </button>
+                        @endforelse
 
-                </form>
+                    </tbody>
 
-            </td>
+                </table>
 
-        </tr>
-
-    @empty
-
-        <tr>
-
-            <td colspan="4" class="text-center py-5">
-
-                Belum ada data kategori.
-
-            </td>
-
-        </tr>
-
-    @endforelse
-
-</tbody>
-            </table>
+            </div>
 
         </div>
+
+        {{-- Pagination --}}
+        @if($kategoris->total() > 0)
+
+            <div class="card-body border-top">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                    <small class="text-muted">
+                        Menampilkan {{ $kategoris->firstItem() }}
+                        sampai {{ $kategoris->lastItem() }}
+                        dari {{ $kategoris->total() }} data kategori
+                    </small>
+
+                    @if($kategoris->lastPage() > 1)
+
+                        <nav aria-label="Navigasi halaman">
+                            <ul class="pagination mb-0">
+
+                                @foreach($kategoris->getUrlRange(1, $kategoris->lastPage()) as $page => $url)
+
+                                    <li class="page-item {{ $kategoris->currentPage() == $page ? 'active' : '' }}">
+
+                                        <a class="page-link" href="{{ $url }}">
+                                            {{ $page }}
+                                        </a>
+
+                                    </li>
+
+                                @endforeach
+
+                            </ul>
+                        </nav>
+
+                    @endif
+
+                </div>
+
+            </div>
+
+        @endif
 
     </div>
 

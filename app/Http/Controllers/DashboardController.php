@@ -7,6 +7,9 @@ use App\Models\Kategori;
 use App\Models\Supplier;
 use App\Models\BarangMasuk;
 use App\Models\BarangKeluar;
+use App\Models\Modal;
+use App\Models\Pengeluaran;
+use App\Models\Pemasukan;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -15,15 +18,12 @@ class DashboardController extends Controller
     public function index()
     {
         // ===========================
-        // CARD STATISTIK
+        // CARD STATISTIK BARANG
         // ===========================
 
         $totalBarang = Barang::count();
-
         $totalKategori = Kategori::count();
-
         $totalSupplier = Supplier::count();
-
         $totalStok = Barang::sum('stok');
 
         // ===========================
@@ -41,16 +41,24 @@ class DashboardController extends Controller
         )->sum('jumlah');
 
         // ===========================
-        // TOTAL PENDAPATAN
+        // DATA KEUANGAN
         // ===========================
 
-        $totalPendapatan = BarangKeluar::join(
-            'barangs',
-            'barang_keluars.barang_id',
-            '=',
-            'barangs.id'
-        )
-        ->sum(DB::raw('barang_keluars.jumlah * barangs.harga_jual'));
+        $totalModal = Modal::sum('nominal');
+
+        // Mengambil seluruh pemasukan,
+        // termasuk pemasukan penjualan otomatis.
+        $totalPemasukan = Pemasukan::sum('nominal');
+
+        // Mengambil seluruh pengeluaran,
+        // termasuk pembelian barang otomatis.
+        $totalPengeluaran = Pengeluaran::sum('nominal');
+
+        // Modal tidak dihitung sebagai pendapatan.
+        $labaRugi = $totalPemasukan - $totalPengeluaran;
+
+        // Mempertahankan variabel lama yang digunakan view.
+        $totalPendapatan = $totalPemasukan;
 
         // ===========================
         // STOK MENIPIS
@@ -62,7 +70,7 @@ class DashboardController extends Controller
             ->get();
 
         // ===========================
-        // GRAFIK HARIAN
+        // GRAFIK TRANSAKSI HARIAN
         // ===========================
 
         $labelHarian = [];
@@ -70,7 +78,6 @@ class DashboardController extends Controller
         $grafikKeluar = [];
 
         for ($i = 6; $i >= 0; $i--) {
-
             $tanggal = Carbon::today()->subDays($i);
 
             $labelHarian[] = $tanggal->format('d M');
@@ -87,41 +94,60 @@ class DashboardController extends Controller
         }
 
         // ===========================
-        // GRAFIK BULANAN
+        // GRAFIK TRANSAKSI BULANAN
         // ===========================
 
         $labelBulanan = [];
         $masukBulanan = [];
         $keluarBulanan = [];
 
-        for ($i = 1; $i <= 12; $i++) {
+        // ===========================
+        // GRAFIK KEUANGAN BULANAN
+        // ===========================
 
-            $labelBulanan[] = Carbon::create()->month($i)->translatedFormat('M');
+        $pemasukanBulanan = [];
+        $pengeluaranBulanan = [];
+
+        $tahunSekarang = now()->year;
+
+        for ($i = 1; $i <= 12; $i++) {
+            $labelBulanan[] = Carbon::create()
+                ->month($i)
+                ->translatedFormat('M');
 
             $masukBulanan[] = BarangMasuk::whereMonth('tanggal', $i)
-                ->whereYear('tanggal', now()->year)
+                ->whereYear('tanggal', $tahunSekarang)
                 ->sum('jumlah');
 
             $keluarBulanan[] = BarangKeluar::whereMonth('tanggal', $i)
-                ->whereYear('tanggal', now()->year)
+                ->whereYear('tanggal', $tahunSekarang)
                 ->sum('jumlah');
+
+            $pemasukanBulanan[] = Pemasukan::whereMonth('tanggal', $i)
+                ->whereYear('tanggal', $tahunSekarang)
+                ->sum('nominal');
+
+            $pengeluaranBulanan[] = Pengeluaran::whereMonth('tanggal', $i)
+                ->whereYear('tanggal', $tahunSekarang)
+                ->sum('nominal');
         }
 
         // ===========================
         // BARANG TERLARIS
+        // HANYA TRANSAKSI PENJUALAN
         // ===========================
 
-        $barangTerlaris = BarangKeluar::selectRaw(
-                'barang_id, SUM(jumlah) as total_keluar'
+        $barangTerlaris = BarangKeluar::where(
+                'jenis_transaksi',
+                'penjualan'
             )
+            ->selectRaw('barang_id, SUM(jumlah) as total_keluar')
             ->with('barang')
             ->groupBy('barang_id')
             ->orderByDesc('total_keluar')
             ->take(5)
             ->get();
 
-
-            
         // ===========================
         // AKTIVITAS TERBARU
         // ===========================
@@ -129,86 +155,91 @@ class DashboardController extends Controller
         $aktivitasMasuk = BarangMasuk::with('barang')
             ->get()
             ->map(function ($item) {
-
-                return (object)[
+                return (object) [
                     'jenis' => 'Masuk',
                     'barang' => $item->barang,
                     'jumlah' => $item->jumlah,
                     'tanggal' => $item->tanggal,
                     'created_at' => $item->created_at,
                 ];
-
-            });
+            })
+            ->all();
 
         $aktivitasKeluar = BarangKeluar::with('barang')
             ->get()
             ->map(function ($item) {
-
-                return (object)[
+                return (object) [
                     'jenis' => 'Keluar',
                     'barang' => $item->barang,
                     'jumlah' => $item->jumlah,
                     'tanggal' => $item->tanggal,
                     'created_at' => $item->created_at,
                 ];
+            })
+            ->all();
 
-            });
-
-        $aktivitasTerbaru = $aktivitasMasuk
-            ->merge($aktivitasKeluar)
+        $aktivitasTerbaru = collect(
+            array_merge($aktivitasMasuk, $aktivitasKeluar)
+        )
             ->sortByDesc('created_at')
             ->take(10);
 
         return view('dashboard.index', compact(
-
             'totalBarang',
             'totalKategori',
             'totalSupplier',
             'totalStok',
-
             'barangMasukHariIni',
             'barangKeluarHariIni',
-
             'totalPendapatan',
-
+            'totalModal',
+            'totalPemasukan',
+            'totalPengeluaran',
+            'labaRugi',
             'stokMenipis',
-
             'labelHarian',
             'grafikMasuk',
             'grafikKeluar',
-
             'labelBulanan',
             'masukBulanan',
             'keluarBulanan',
-
+            'pemasukanBulanan',
+            'pengeluaranBulanan',
             'barangTerlaris',
-
             'aktivitasTerbaru'
-
         ));
     }
 
+    /**
+     * Halaman Pendapatan Dashboard
+     */
     public function pendapatan()
-{
-    $pendapatan = BarangKeluar::with('barang')
-        ->latest('tanggal')
-        ->get();
+    {
+        $pendapatan = BarangKeluar::with('barang')
+            ->where('jenis_transaksi', 'penjualan')
+            ->latest('tanggal')
+            ->get();
 
-    $totalPendapatan = BarangKeluar::join(
-            'barangs',
-            'barang_keluars.barang_id',
-            '=',
-            'barangs.id'
-        )
-        ->select(
-            DB::raw('SUM(barang_keluars.jumlah * barangs.harga_jual) as total')
-        )
-        ->value('total');
+        $totalPendapatan = BarangKeluar::where(
+                'jenis_transaksi',
+                'penjualan'
+            )
+            ->join(
+                'barangs',
+                'barang_keluars.barang_id',
+                '=',
+                'barangs.id'
+            )
+            ->select(
+                DB::raw(
+                    'SUM(barang_keluars.jumlah * barangs.harga_jual) as total'
+                )
+            )
+            ->value('total');
 
-    return view('dashboard.pendapatan', compact(
-        'pendapatan',
-        'totalPendapatan'
-    ));
-}
-
+        return view('dashboard.pendapatan', compact(
+            'pendapatan',
+            'totalPendapatan'
+        ));
+    }
 }

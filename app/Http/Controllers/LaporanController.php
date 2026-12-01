@@ -17,6 +17,14 @@ class LaporanController extends Controller
     {
         $query = BarangMasuk::with('barang');
 
+        if ($request->filled('search')) {
+            $search = $request->search;
+
+            $query->whereHas('barang', function ($q) use ($search) {
+                $q->where('nama_barang', 'like', '%' . $search . '%');
+            });
+        }
+
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
@@ -25,13 +33,15 @@ class LaporanController extends Controller
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
 
+        $semuaData = (clone $query)->get();
+
+        $totalTransaksi = $semuaData->count();
+        $totalJumlah = $semuaData->sum('jumlah');
+
         $barangMasuk = $query
             ->latest('tanggal')
-            ->get();
-
-        $totalTransaksi = $barangMasuk->count();
-
-        $totalJumlah = $barangMasuk->sum('jumlah');
+            ->paginate(10)
+            ->withQueryString();
 
         return view('laporan.barang-masuk', compact(
             'barangMasuk',
@@ -40,13 +50,20 @@ class LaporanController extends Controller
         ));
     }
 
-
     /**
      * Laporan Barang Keluar
      */
     public function barangKeluar(Request $request)
     {
         $query = BarangKeluar::with('barang');
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+
+            $query->whereHas('barang', function ($q) use ($search) {
+                $q->where('nama_barang', 'like', '%' . $search . '%');
+            });
+        }
 
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
@@ -56,13 +73,15 @@ class LaporanController extends Controller
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
 
+        $semuaData = (clone $query)->get();
+
+        $totalTransaksi = $semuaData->count();
+        $totalJumlah = $semuaData->sum('jumlah');
+
         $barangKeluar = $query
             ->latest('tanggal')
-            ->get();
-
-        $totalTransaksi = $barangKeluar->count();
-
-        $totalJumlah = $barangKeluar->sum('jumlah');
+            ->paginate(10)
+            ->withQueryString();
 
         return view('laporan.barang-keluar', compact(
             'barangKeluar',
@@ -70,7 +89,6 @@ class LaporanController extends Controller
             'totalJumlah'
         ));
     }
-
 
     /**
      * Laporan Stok
@@ -80,82 +98,59 @@ class LaporanController extends Controller
         $query = Barang::with(['kategori', 'supplier']);
 
         if ($request->filled('search')) {
-
             $search = $request->search;
 
             $query->where(function ($q) use ($search) {
-
-                $q->where(
-                    'kode_barang',
-                    'like',
-                    '%' . $search . '%'
-                )
-                ->orWhere(
-                    'nama_barang',
-                    'like',
-                    '%' . $search . '%'
-                );
-
+                $q->where('kode_barang', 'like', '%' . $search . '%')
+                    ->orWhere('nama_barang', 'like', '%' . $search . '%');
             });
         }
 
         if ($request->filled('kategori_id')) {
-
-            $query->where(
-                'kategori_id',
-                $request->kategori_id
-            );
+            $query->where('kategori_id', $request->kategori_id);
         }
 
         if ($request->filled('status')) {
-
             switch ($request->status) {
-
                 case 'aman':
-
                     $query->where('stok', '>', 5);
-
                     break;
 
                 case 'menipis':
-
-                    $query
-                        ->where('stok', '>', 0)
+                    $query->where('stok', '>', 0)
                         ->where('stok', '<=', 5);
-
                     break;
 
                 case 'habis':
-
                     $query->where('stok', '<=', 0);
-
                     break;
             }
         }
 
-        $barang = $query
-            ->orderBy('nama_barang')
-            ->get();
+        $semuaBarang = (clone $query)->get();
 
-        $totalBarang = $barang->count();
+        $totalBarang = $semuaBarang->count();
+        $totalStok = $semuaBarang->sum('stok');
 
-        $totalStok = $barang->sum('stok');
-
-        $stokAman = $barang
+        $stokAman = $semuaBarang
             ->where('stok', '>', 5)
             ->count();
 
-        $stokMenipis = $barang
+        $stokMenipis = $semuaBarang
             ->where('stok', '>', 0)
             ->where('stok', '<=', 5)
             ->count();
 
-        $stokHabis = $barang
+        $stokHabis = $semuaBarang
             ->where('stok', '<=', 0)
             ->count();
 
-        $kategoris = Kategori::orderBy('nama_kategori')
-            ->get();
+        $barang = $query
+            ->orderBy('nama_barang')
+            ->paginate(10)
+            ->withQueryString();
+
+        $kategoris = Kategori::orderBy('nama_kategori')->get();
 
         return view('laporan.stok', compact(
             'barang',
@@ -168,71 +163,41 @@ class LaporanController extends Controller
         ));
     }
 
-
     /**
      * Laporan Pendapatan
      */
     public function pendapatan(Request $request)
     {
-        $query = BarangKeluar::with('barang');
+        // Hanya mengambil transaksi penjualan.
+        $query = BarangKeluar::with('barang')
+            ->where('jenis_transaksi', 'penjualan');
 
-        /*
-        |--------------------------------------------------------------------------
-        | Filter tanggal
-        |--------------------------------------------------------------------------
-        */
+        // Pencarian berdasarkan nama barang.
+        if ($request->filled('search')) {
+            $search = $request->search;
 
+            $query->whereHas('barang', function ($q) use ($search) {
+                $q->where('nama_barang', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Filter tanggal mulai.
         if ($request->filled('tanggal_mulai')) {
-
-            $query->whereDate(
-                'tanggal',
-                '>=',
-                $request->tanggal_mulai
-            );
+            $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
 
+        // Filter tanggal akhir.
         if ($request->filled('tanggal_akhir')) {
-
-            $query->whereDate(
-                'tanggal',
-                '<=',
-                $request->tanggal_akhir
-            );
+            $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
 
+        // Hitung total seluruh transaksi penjualan hasil filter.
+        $semuaData = (clone $query)->get();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Ambil data
-        |--------------------------------------------------------------------------
-        */
+        $totalTransaksi = $semuaData->count();
+        $totalJumlah = $semuaData->sum('jumlah');
 
-        $barangKeluar = $query
-            ->latest('tanggal')
-            ->get();
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Hitung total
-        |--------------------------------------------------------------------------
-        */
-
-        $totalTransaksi = $barangKeluar->count();
-
-        $totalJumlah = $barangKeluar->sum('jumlah');
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Hitung pendapatan
-        |
-        | jumlah barang keluar × harga jual
-        |--------------------------------------------------------------------------
-        */
-
-        $totalPendapatan = $barangKeluar->sum(function ($item) {
-
+        $totalPendapatan = $semuaData->sum(function ($item) {
             if (!$item->barang) {
                 return 0;
             }
@@ -240,12 +205,11 @@ class LaporanController extends Controller
             return $item->jumlah * $item->barang->harga_jual;
         });
 
-
-        /*
-        |--------------------------------------------------------------------------
-        | Kirim ke view
-        |--------------------------------------------------------------------------
-        */
+        // Tampilkan maksimal 10 data per halaman.
+        $barangKeluar = $query
+            ->latest('tanggal')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('laporan.pendapatan', compact(
             'barangKeluar',

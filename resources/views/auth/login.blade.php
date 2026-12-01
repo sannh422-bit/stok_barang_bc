@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -149,22 +148,6 @@
 
                     @endif
 
-                    <hr>
-
-                    <div class="text-center">
-
-                        Belum punya akun?
-
-                        <a
-                            href="{{ route('register') }}"
-                            class="text-decoration-none fw-bold">
-
-                            Daftar
-
-                        </a>
-
-                    </div>
-
                 </div>
 
             </div>
@@ -176,4 +159,3 @@
 
 </body>
 </html>
-

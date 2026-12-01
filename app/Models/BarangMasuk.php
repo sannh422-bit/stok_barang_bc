@@ -16,8 +16,17 @@ class BarangMasuk extends Model
         'keterangan',
     ];
 
+    protected $casts = [
+        'tanggal' => 'date',
+    ];
+
     public function barang()
     {
         return $this->belongsTo(Barang::class);
+    }
+
+    public function pengeluaran()
+    {
+        return $this->hasOne(Pengeluaran::class);
     }
 }

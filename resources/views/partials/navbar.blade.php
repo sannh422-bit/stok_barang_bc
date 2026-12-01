@@ -29,10 +29,9 @@
                     {{ Auth::user()->name }}
                 </div>
 
-                <small class="text-muted">
-                    Administrator
-                </small>
-
+               <small class="text-muted">
+                    {{ Auth::user()->role === 'admin' ? 'Administrator' : 'User' }}
+               </small>
             </div>
 
             <div class="dropdown">

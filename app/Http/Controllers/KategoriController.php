@@ -10,39 +10,50 @@ class KategoriController extends Controller
     /**
      * Menampilkan daftar kategori.
      */
-    public function index()
-{
-    $kategoris = Kategori::orderBy('id', 'asc')->get();
+    public function index(Request $request)
+    {
+        $query = Kategori::query();
 
-    return view('master.kategori.index', compact('kategoris'));
-}
+        // Pencarian berdasarkan nama kategori.
+        if ($request->filled('search')) {
+            $query->where('nama_kategori', 'like', '%' . $request->search . '%');
+        }
+
+        $kategoris = $query
+            ->orderBy('id', 'asc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('master.kategori.index', compact('kategoris'));
+    }
+
     /**
      * Menampilkan form tambah kategori.
      */
-   public function create()
-{
-    return view('master.kategori.create');
-}
+    public function create()
+    {
+        return view('master.kategori.create');
+    }
 
     /**
      * Menyimpan data kategori.
      */
     public function store(Request $request)
-{
-    $request->validate([
-        'nama_kategori' => 'required|max:100|unique:kategoris,nama_kategori',
-        'deskripsi' => 'nullable',
-    ]);
+    {
+        $request->validate([
+            'nama_kategori' => 'required|max:100|unique:kategoris,nama_kategori',
+            'deskripsi' => 'nullable',
+        ]);
 
-    Kategori::create([
-        'nama_kategori' => $request->nama_kategori,
-        'deskripsi' => $request->deskripsi,
-    ]);
+        Kategori::create([
+            'nama_kategori' => $request->nama_kategori,
+            'deskripsi' => $request->deskripsi,
+        ]);
 
-    return redirect()
-        ->route('kategori.index')
-        ->with('success', 'Kategori berhasil ditambahkan.');
-}
+        return redirect()
+            ->route('kategori.index')
+            ->with('success', 'Kategori berhasil ditambahkan.');
+    }
 
     /**
      * Menampilkan detail kategori.
@@ -56,39 +67,39 @@ class KategoriController extends Controller
      * Menampilkan form edit kategori.
      */
     public function edit(Kategori $kategori)
-{
-    return view('master.kategori.edit', compact('kategori'));
-}
+    {
+        return view('master.kategori.edit', compact('kategori'));
+    }
 
     /**
      * Update data kategori.
      */
-   public function update(Request $request, Kategori $kategori)
-{
-    $request->validate([
-        'nama_kategori' => 'required|max:100|unique:kategoris,nama_kategori,' . $kategori->id,
-        'deskripsi' => 'nullable'
-    ]);
+    public function update(Request $request, Kategori $kategori)
+    {
+        $request->validate([
+            'nama_kategori' => 'required|max:100|unique:kategoris,nama_kategori,' . $kategori->id,
+            'deskripsi' => 'nullable',
+        ]);
 
-    $kategori->update([
-        'nama_kategori' => $request->nama_kategori,
-        'deskripsi' => $request->deskripsi,
-    ]);
+        $kategori->update([
+            'nama_kategori' => $request->nama_kategori,
+            'deskripsi' => $request->deskripsi,
+        ]);
 
-    return redirect()
-        ->route('kategori.index')
-        ->with('success', 'Kategori berhasil diubah.');
-}
+        return redirect()
+            ->route('kategori.index')
+            ->with('success', 'Kategori berhasil diubah.');
+    }
 
     /**
      * Hapus kategori.
      */
-   public function destroy(Kategori $kategori)
-{
-    $kategori->delete();
+    public function destroy(Kategori $kategori)
+    {
+        $kategori->delete();
 
-    return redirect()
-        ->route('kategori.index')
-        ->with('success', 'Kategori berhasil dihapus.');
-}
+        return redirect()
+            ->route('kategori.index')
+            ->with('success', 'Kategori berhasil dihapus.');
+    }
 }

@@ -8,47 +8,57 @@ use Illuminate\Http\Request;
 class SupplierController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Menampilkan daftar supplier.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $suppliers = Supplier::orderBy('id', 'asc')->get();
+        $query = Supplier::query();
+
+        // Pencarian berdasarkan nama supplier.
+        if ($request->filled('search')) {
+            $query->where('nama_supplier', 'like', '%' . $request->search . '%');
+        }
+
+        $suppliers = $query
+            ->orderBy('id', 'asc')
+            ->paginate(10)
+            ->withQueryString();
 
         return view('master.supplier.index', compact('suppliers'));
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Menampilkan form tambah supplier.
      */
-   public function create()
-{
-    return view('master.supplier.create');
-}
+    public function create()
+    {
+        return view('master.supplier.create');
+    }
 
     /**
-     * Store a newly created resource in storage.
+     * Menyimpan data supplier.
      */
     public function store(Request $request)
-{
-    $request->validate([
-        'nama_supplier' => 'required|max:100',
-        'no_hp'         => 'nullable|max:20',
-        'alamat'        => 'nullable',
-    ]);
+    {
+        $request->validate([
+            'nama_supplier' => 'required|max:100',
+            'no_hp'         => 'nullable|max:20',
+            'alamat'        => 'nullable',
+        ]);
 
-    Supplier::create([
-        'nama_supplier' => $request->nama_supplier,
-        'no_hp'         => $request->no_hp,
-        'alamat'        => $request->alamat,
-    ]);
+        Supplier::create([
+            'nama_supplier' => $request->nama_supplier,
+            'no_hp'         => $request->no_hp,
+            'alamat'        => $request->alamat,
+        ]);
 
-    return redirect()
+        return redirect()
             ->route('supplier.index')
             ->with('success', 'Supplier berhasil ditambahkan.');
-}
+    }
 
     /**
-     * Display the specified resource.
+     * Menampilkan detail supplier.
      */
     public function show(string $id)
     {
@@ -56,44 +66,44 @@ class SupplierController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Menampilkan form edit supplier.
      */
-  public function edit(Supplier $supplier)
-{
-    return view('master.supplier.edit', compact('supplier'));
-}
+    public function edit(Supplier $supplier)
+    {
+        return view('master.supplier.edit', compact('supplier'));
+    }
 
     /**
-     * Update the specified resource in storage.
+     * Memperbarui data supplier.
      */
-  public function update(Request $request, Supplier $supplier)
-{
-    $request->validate([
-        'nama_supplier' => 'required|max:100',
-        'no_hp'         => 'nullable|max:20',
-        'alamat'        => 'nullable',
-    ]);
+    public function update(Request $request, Supplier $supplier)
+    {
+        $request->validate([
+            'nama_supplier' => 'required|max:100',
+            'no_hp'         => 'nullable|max:20',
+            'alamat'        => 'nullable',
+        ]);
 
-    $supplier->update([
-        'nama_supplier' => $request->nama_supplier,
-        'no_hp'         => $request->no_hp,
-        'alamat'        => $request->alamat,
-    ]);
+        $supplier->update([
+            'nama_supplier' => $request->nama_supplier,
+            'no_hp'         => $request->no_hp,
+            'alamat'        => $request->alamat,
+        ]);
 
-    return redirect()
+        return redirect()
             ->route('supplier.index')
             ->with('success', 'Supplier berhasil diperbarui.');
-}
+    }
 
     /**
-     * Remove the specified resource from storage.
+     * Menghapus data supplier.
      */
-  public function destroy(Supplier $supplier)
-{
-    $supplier->delete();
+    public function destroy(Supplier $supplier)
+    {
+        $supplier->delete();
 
-    return redirect()
+        return redirect()
             ->route('supplier.index')
             ->with('success', 'Supplier berhasil dihapus.');
-}
+    }
 }
