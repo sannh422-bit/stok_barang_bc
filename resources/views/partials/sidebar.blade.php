@@ -1,8 +1,13 @@
-
 <aside class="sidebar">
 
     <!-- Logo -->
     <div class="sidebar-header text-center py-4">
+
+        <img src="{{ asset('images/logo-smkn5.png') }}"
+             alt="Logo SMKN 5 Kabupaten Tangerang"
+             class="img-fluid mb-2"
+             style="width: 200px; height: 160px; object-fit: contain;">
+
         <h4 class="text-white fw-bold mb-1">
             Business Center
         </h4>
