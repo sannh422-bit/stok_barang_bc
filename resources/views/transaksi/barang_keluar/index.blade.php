@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Barang Keluar')
@@ -41,7 +40,6 @@
                 <div class="row g-2 align-items-end">
 
                     <div class="col-md-3">
-                        <label class="form-label">Cari Barang</label>
                         <input
                             type="text"
                             name="search"
@@ -51,7 +49,6 @@
                     </div>
 
                     <div class="col-md-2">
-                        <label class="form-label">Jenis Transaksi</label>
                         <select name="jenis_transaksi" class="form-select">
                             <option value="">Semua Jenis</option>
                             <option value="penjualan" {{ request('jenis_transaksi') == 'penjualan' ? 'selected' : '' }}>
@@ -67,7 +64,6 @@
                     </div>
 
                     <div class="col-md-2">
-                        <label class="form-label">Tanggal Mulai</label>
                         <input
                             type="date"
                             name="tanggal_mulai"
@@ -76,7 +72,6 @@
                     </div>
 
                     <div class="col-md-2">
-                        <label class="form-label">Tanggal Akhir</label>
                         <input
                             type="date"
                             name="tanggal_akhir"

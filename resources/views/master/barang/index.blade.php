@@ -6,16 +6,78 @@
 
 <div class="container-fluid">
 
+    {{-- NOTIFIKASI SUKSES --}}
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show">
             <i class="bi bi-check-circle me-2"></i>
             {{ session('success') }}
-            <button class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
 
-    {{-- Header --}}
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    {{-- HASIL IMPORT --}}
+    @if(session('import_result'))
+        @php
+            $hasilImport = session('import_result');
+        @endphp
+
+        <div class="alert {{ $hasilImport['gagal'] > 0 ? 'alert-warning' : 'alert-success' }} alert-dismissible fade show">
+
+            <h6 class="fw-bold mb-2">
+                <i class="bi bi-file-earmark-spreadsheet me-2"></i>
+                Hasil Import Data Barang
+            </h6>
+
+            <div>
+                Berhasil ditambahkan:
+                <strong>{{ $hasilImport['berhasil'] }} barang</strong>
+            </div>
+
+            <div>
+                Gagal ditambahkan:
+                <strong>{{ $hasilImport['gagal'] }} barang</strong>
+            </div>
+
+            @if(!empty($hasilImport['errors']))
+                <hr>
+
+                <h6 class="fw-bold">Detail Data yang Gagal:</h6>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered bg-white mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Baris Excel</th>
+                                <th>Kode Barang</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach($hasilImport['errors'] as $error)
+                                <tr>
+                                    <td>{{ $error['baris'] }}</td>
+                                    <td>{{ $error['kode'] }}</td>
+                                    <td>{{ $error['pesan'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+
+        </div>
+    @endif
+
+    {{-- HEADER --}}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
         <div>
             <h3 class="fw-bold mb-1">Data Barang</h3>
             <p class="text-muted mb-0">
@@ -23,19 +85,43 @@
             </p>
         </div>
 
-        {{-- Tambah Barang Khusus Admin --}}
+        {{-- TOMBOL KHUSUS ADMIN --}}
         @if(auth()->user()->role === 'admin')
-            <a href="{{ route('barang.create') }}" class="btn btn-primary">
-                <i class="bi bi-plus-circle me-2"></i>
-                Tambah Barang
-            </a>
+            <div class="d-flex flex-wrap gap-2">
+
+                <a href="{{ route('barang.template') }}"
+                   class="btn btn-outline-success">
+                    <i class="bi bi-file-earmark-arrow-down me-1"></i>
+                    Download Template
+                </a>
+
+                <a href="{{ route('barang.import.form') }}"
+                   class="btn btn-success">
+                    <i class="bi bi-file-earmark-arrow-up me-1"></i>
+                    Import Excel
+                </a>
+
+                <a href="{{ route('barang.export') }}"
+                   class="btn btn-outline-primary">
+                    <i class="bi bi-file-earmark-excel me-1"></i>
+                    Export Excel
+                </a>
+
+                <a href="{{ route('barang.create') }}"
+                   class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i>
+                    Tambah Barang
+                </a>
+
+            </div>
         @endif
+
     </div>
 
-    {{-- Card --}}
+    {{-- CARD --}}
     <div class="card border-0 shadow-sm">
 
-        {{-- Pencarian dan Filter --}}
+        {{-- PENCARIAN DAN FILTER --}}
         <div class="card-body border-bottom">
             <form action="{{ route('barang.index') }}" method="GET">
                 <div class="row g-2">
@@ -52,6 +138,7 @@
                     <div class="col-md-3">
                         <select name="kategori_id" class="form-select">
                             <option value="">Semua Kategori</option>
+
                             @foreach($kategoris as $kategori)
                                 <option
                                     value="{{ $kategori->id }}"
@@ -65,6 +152,7 @@
                     <div class="col-md-3">
                         <select name="supplier_id" class="form-select">
                             <option value="">Semua Supplier</option>
+
                             @foreach($suppliers as $supplier)
                                 <option
                                     value="{{ $supplier->id }}"
@@ -92,7 +180,7 @@
             </form>
         </div>
 
-        {{-- Tabel Barang --}}
+        {{-- TABEL BARANG --}}
         <div class="card-body p-0">
 
             <div class="table-responsive">
@@ -123,11 +211,11 @@
                                     {{ $barangs->firstItem() + $loop->index }}
                                 </td>
 
-                                {{-- Gambar --}}
+                                {{-- GAMBAR --}}
                                 <td>
                                     @if($barang->gambar)
                                         <img
-                                            src="{{ asset('storage/' . $barang->gambar) }}"
+                                            src="{{ route('gambar-barang.show', ['filename' => basename($barang->gambar)]) }}"
                                             alt="{{ $barang->nama_barang }}"
                                             width="55"
                                             height="55"
@@ -156,11 +244,14 @@
                                     Rp {{ number_format($barang->harga_jual, 0, ',', '.') }}
                                 </td>
 
-                                {{-- Aksi Khusus Admin --}}
+                                {{-- AKSI KHUSUS ADMIN --}}
                                 @if(auth()->user()->role === 'admin')
                                     <td>
                                         <a
-                                            href="{{ route('barang.edit', $barang->id) }}"
+                                            href="{{ route('barang.edit', [
+                                                'barang' => $barang->id,
+                                                'page' => $barangs->currentPage()
+                                            ]) }}"
                                             class="btn btn-warning btn-sm">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
@@ -184,6 +275,7 @@
                                 @endif
 
                             </tr>
+
                         @empty
                             <tr>
                                 <td colspan="{{ auth()->user()->role === 'admin' ? 10 : 9 }}"
@@ -199,7 +291,7 @@
 
         </div>
 
-        {{-- Pagination --}}
+        {{-- PAGINATION --}}
         @if($barangs->total() > 0)
             <div class="card-body border-top">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">

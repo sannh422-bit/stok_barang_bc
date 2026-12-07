@@ -6,12 +6,11 @@
 
 <div class="container-fluid">
 
-    {{-- Alert --}}
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show">
             <i class="bi bi-check-circle me-2"></i>
             {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
 
@@ -19,25 +18,28 @@
         <div class="alert alert-danger alert-dismissible fade show">
             <i class="bi bi-exclamation-circle me-2"></i>
             {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
 
     {{-- Header --}}
     <div class="d-flex justify-content-between align-items-center mb-4">
+
         <div>
             <h3 class="fw-bold mb-1">Data Pemasukan</h3>
-            <p class="text-muted mb-0">Kelola seluruh data pemasukan Bisnis Center.</p>
+            <p class="text-muted mb-0">
+                Kelola seluruh pencatatan pemasukan Business Center.
+            </p>
         </div>
 
         <a href="{{ route('pemasukan.create') }}" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1"></i>
+            <i class="bi bi-plus-circle me-2"></i>
             Tambah Pemasukan
         </a>
+
     </div>
 
-    
-    {{-- Total Pemasukan --}}
+    {{-- Ringkasan --}}
     <div class="row mb-4">
 
         <div class="col-12">
@@ -48,7 +50,7 @@
 
                     <div class="d-flex align-items-center">
 
-                        <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3 d-flex align-items-center justify-content-center"
+                        <div class="bg-success bg-opacity-10 rounded-circle p-3 me-3 d-flex align-items-center justify-content-center"
                              style="width: 60px; height: 60px;">
 
                             <i class="bi bi-wallet2 text-success fs-4"></i>
@@ -77,26 +79,26 @@
 
     </div>
 
+    {{-- Tabel --}}
+    <div class="card border-0 shadow-sm">
 
-    {{-- Filter --}}
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
+        {{-- Pencarian dan Filter --}}
+        <div class="card-body border-bottom">
 
             <form action="{{ route('pemasukan.index') }}" method="GET">
-                <div class="row g-3">
 
-                    <div class="col-md-4">
-                        <label class="form-label">Cari Pemasukan</label>
+                <div class="row g-2">
+
+                    <div class="col-md-3">
                         <input
                             type="text"
                             name="search"
                             class="form-control"
-                            placeholder="Cari nama pemasukan..."
+                            placeholder="Cari pemasukan..."
                             value="{{ request('search') }}">
                     </div>
 
                     <div class="col-md-2">
-                        <label class="form-label">Jenis Pemasukan</label>
                         <select name="jenis_pemasukan" class="form-select">
                             <option value="">Semua Jenis</option>
                             <option value="penjualan" {{ request('jenis_pemasukan') == 'penjualan' ? 'selected' : '' }}>
@@ -109,7 +111,6 @@
                     </div>
 
                     <div class="col-md-2">
-                        <label class="form-label">Tanggal Mulai</label>
                         <input
                             type="date"
                             name="tanggal_mulai"
@@ -118,7 +119,6 @@
                     </div>
 
                     <div class="col-md-2">
-                        <label class="form-label">Tanggal Akhir</label>
                         <input
                             type="date"
                             name="tanggal_akhir"
@@ -126,44 +126,52 @@
                             value="{{ request('tanggal_akhir') }}">
                     </div>
 
-                    <div class="col-md-2 d-flex align-items-end gap-2">
+                    <div class="col-md-1">
                         <button type="submit" class="btn btn-primary w-100">
-                            <i class="bi bi-search"></i> Cari
+                            <i class="bi bi-search"></i>
                         </button>
+                    </div>
 
-                        <a href="{{ route('pemasukan.index') }}" class="btn btn-secondary">
-                            <i class="bi bi-arrow-clockwise"></i>
+                    <div class="col-md-2">
+                        <a href="{{ route('pemasukan.index') }}"
+                           class="btn btn-secondary w-100">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Reset
                         </a>
                     </div>
 
                 </div>
+
             </form>
 
         </div>
-    </div>
 
-    {{-- Tabel --}}
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
+        {{-- Isi Tabel --}}
+        <div class="card-body p-0">
 
             <div class="table-responsive">
-                <table class="table table-hover align-middle">
+
+                <table class="table table-hover align-middle mb-0">
+
                     <thead class="table-light">
                         <tr>
-                            <th>No</th>
+                            <th width="70">No</th>
                             <th>Tanggal</th>
                             <th>Nama Pemasukan</th>
                             <th>Jenis</th>
                             <th>Nominal</th>
                             <th>Keterangan</th>
                             <th>Sumber</th>
-                            <th width="120">Aksi</th>
+                            <th width="150">Aksi</th>
                         </tr>
                     </thead>
 
                     <tbody>
+
                         @forelse($pemasukans as $pemasukan)
+
                             <tr>
+
                                 <td>
                                     {{ $pemasukans->firstItem() + $loop->index }}
                                 </td>
@@ -172,7 +180,7 @@
                                     {{ \Carbon\Carbon::parse($pemasukan->tanggal)->format('d-m-Y') }}
                                 </td>
 
-                                <td class="fw-semibold">
+                                <td>
                                     {{ $pemasukan->nama_pemasukan }}
                                 </td>
 
@@ -185,7 +193,7 @@
                                 </td>
 
                                 <td class="fw-semibold text-success">
-                                    Rp {{ number_format($pemasukan->nominal, 0, ',', '.') }}
+                                    Rp{{ number_format($pemasukan->nominal, 0, ',', '.') }}
                                 </td>
 
                                 <td>
@@ -194,7 +202,7 @@
 
                                 <td>
                                     @if($pemasukan->barang_keluar_id)
-                                        <span class="badge bg-primary">
+                                        <span class="text-muted small">
                                             Otomatis dari Penjualan
                                         </span>
                                     @else
@@ -205,74 +213,101 @@
                                 </td>
 
                                 <td>
-                                    @if(!$pemasukan->barang_keluar_id)
-                                        <div class="d-flex gap-1">
 
-                                            <a
-                                                href="{{ route('pemasukan.edit', $pemasukan->id) }}"
-                                                class="btn btn-warning btn-sm"
-                                                title="Edit">
-                                                <i class="bi bi-pencil-square"></i>
-                                            </a>
+                                    @if($pemasukan->barang_keluar_id === null)
 
-                                            <form
-                                                action="{{ route('pemasukan.destroy', $pemasukan->id) }}"
-                                                method="POST"
-                                                onsubmit="return confirm('Yakin ingin menghapus pemasukan ini?')">
+                                        <a
+                                            href="{{ route('pemasukan.edit', $pemasukan->id) }}"
+                                            class="btn btn-warning btn-sm">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
 
-                                                @csrf
-                                                @method('DELETE')
+                                        <form
+                                            action="{{ route('pemasukan.destroy', $pemasukan->id) }}"
+                                            method="POST"
+                                            class="d-inline">
 
-                                                <button type="submit" class="btn btn-danger btn-sm" title="Hapus">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </form>
+                                            @csrf
+                                            @method('DELETE')
 
-                                        </div>
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger btn-sm"
+                                                onclick="return confirm('Yakin ingin menghapus pemasukan ini?')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+
+                                        </form>
+
                                     @else
-                                        <span class="text-muted small">Dari transaksi</span>
+
+                                        <span class="text-muted small">
+                                            Dari transaksi
+                                        </span>
+
                                     @endif
+
                                 </td>
+
                             </tr>
+
                         @empty
+
                             <tr>
-                                <td colspan="8" class="text-center py-4 text-muted">
-                                    Belum ada data pemasukan.
+                                <td colspan="8" class="text-center py-5">
+                                    Data pemasukan belum tersedia.
                                 </td>
                             </tr>
+
                         @endforelse
+
                     </tbody>
+
                 </table>
+
             </div>
 
-            {{-- Pagination --}}
-            @if($pemasukans->hasPages())
-                <div class="d-flex justify-content-between align-items-center mt-3">
+        </div>
 
-                    <div class="text-muted small">
+        {{-- Pagination --}}
+        @if($pemasukans->total() > 0)
+
+            <div class="card-body border-top">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                    <small class="text-muted">
                         Menampilkan {{ $pemasukans->firstItem() }}
                         sampai {{ $pemasukans->lastItem() }}
-                        dari {{ $pemasukans->total() }} data
-                    </div>
+                        dari {{ $pemasukans->total() }} data pemasukan
+                    </small>
 
-                    <nav>
-                        <ul class="pagination pagination-sm mb-0">
+                    @if($pemasukans->lastPage() > 1)
 
-                            @foreach($pemasukans->getUrlRange(1, $pemasukans->lastPage()) as $page => $url)
-                                <li class="page-item {{ $pemasukans->currentPage() == $page ? 'active' : '' }}">
-                                    <a class="page-link" href="{{ $url }}">
-                                        {{ $page }}
-                                    </a>
-                                </li>
-                            @endforeach
+                        <nav aria-label="Navigasi halaman">
+                            <ul class="pagination mb-0">
 
-                        </ul>
-                    </nav>
+                                @foreach($pemasukans->getUrlRange(1, $pemasukans->lastPage()) as $page => $url)
+
+                                    <li class="page-item {{ $pemasukans->currentPage() == $page ? 'active' : '' }}">
+                                        <a class="page-link" href="{{ $url }}">
+                                            {{ $page }}
+                                        </a>
+                                    </li>
+
+                                @endforeach
+
+                            </ul>
+                        </nav>
+
+                    @endif
 
                 </div>
-            @endif
 
-        </div>
+            </div>
+
+        @endif
+
     </div>
 
 </div>

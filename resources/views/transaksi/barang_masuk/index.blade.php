@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Barang Masuk')
@@ -41,7 +40,6 @@
                 <div class="row g-2 align-items-end">
 
                     <div class="col-md-4">
-                        <label class="form-label">Cari Barang</label>
                         <input
                             type="text"
                             name="search"
@@ -51,7 +49,6 @@
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label">Tanggal Mulai</label>
                         <input
                             type="date"
                             name="tanggal_mulai"
@@ -60,7 +57,6 @@
                     </div>
 
                     <div class="col-md-3">
-                        <label class="form-label">Tanggal Akhir</label>
                         <input
                             type="date"
                             name="tanggal_akhir"

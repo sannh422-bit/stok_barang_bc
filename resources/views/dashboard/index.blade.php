@@ -114,7 +114,7 @@
     <div class="row g-4 mt-1">
 
         {{-- BARANG MASUK --}}
-        <div class="col-lg-4">
+        <div class="col-lg-6">
             <a href="{{ route('barang-masuk.index') }}" class="text-decoration-none">
                 <div class="card dashboard-card">
                     <div class="card-body">
@@ -133,7 +133,7 @@
         </div>
 
         {{-- BARANG KELUAR --}}
-        <div class="col-lg-4">
+        <div class="col-lg-6">
             <a href="{{ route('barang-keluar.index') }}" class="text-decoration-none">
                 <div class="card dashboard-card">
                     <div class="card-body">
@@ -144,27 +144,6 @@
                             </div>
                             <div class="dashboard-icon bg-danger">
                                 <i class="bi bi-box-arrow-up"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-
-        {{-- TOTAL PEMASUKAN --}}
-        <div class="col-lg-4">
-            <a href="{{ route('pemasukan.index') }}" class="text-decoration-none text-dark">
-                <div class="card dashboard-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <small class="text-muted">Total Pemasukan</small>
-                                <h4 class="fw-bold mt-2">
-                                    Rp {{ number_format($totalPemasukan, 0, ',', '.') }}
-                                </h4>
-                            </div>
-                            <div class="dashboard-icon bg-warning">
-                                <i class="bi bi-cash-stack"></i>
                             </div>
                         </div>
                     </div>

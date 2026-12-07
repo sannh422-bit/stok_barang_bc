@@ -20,9 +20,15 @@
     <div class="card shadow-sm border-0">
         <div class="card-body">
 
-            <form action="{{ route('barang.update', $barang->id) }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ route('barang.update', $barang->id) }}"
+                  method="POST"
+                  enctype="multipart/form-data">
+
                 @csrf
                 @method('PUT')
+
+                {{-- Hanya simpan nomor halaman --}}
+                <input type="hidden" name="page" value="{{ request('page', 1) }}">
 
                 <div class="row">
 
@@ -166,7 +172,7 @@
                             @if($barang->gambar)
                                 <img
                                     id="gambar-lama"
-                                    src="{{ asset('storage/' . $barang->gambar) }}"
+                                    src="{{ route('gambar-barang.show', ['filename' => basename($barang->gambar)]) }}"
                                     alt="{{ $barang->nama_barang }}"
                                     class="img-thumbnail"
                                     style="max-width: 180px; max-height: 180px; object-fit: cover;">
@@ -192,6 +198,7 @@
 
                         <div class="mt-3">
                             <p class="text-muted mb-1">Preview gambar baru:</p>
+
                             <img
                                 id="preview-gambar"
                                 src="#"
@@ -210,7 +217,8 @@
                     Update
                 </button>
 
-                <a href="{{ route('barang.index') }}" class="btn btn-secondary">
+                <a href="{{ route('barang.index', ['page' => request('page', 1)]) }}"
+                   class="btn btn-secondary">
                     Kembali
                 </a>
 

@@ -26,10 +26,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
 
         <div>
-            <h3 class="fw-bold mb-1">
-                Data Modal
-            </h3>
-
+            <h3 class="fw-bold mb-1">Data Modal</h3>
             <p class="text-muted mb-0">
                 Kelola seluruh pencatatan modal Business Center.
             </p>
@@ -42,8 +39,7 @@
 
     </div>
 
-   
-    {{-- Ringkasan Modal --}}
+    {{-- Ringkasan --}}
     <div class="row mb-4">
 
         <div class="col-12">
@@ -83,7 +79,7 @@
 
     </div>
 
-    {{-- Card Tabel --}}
+    {{-- Tabel --}}
     <div class="card border-0 shadow-sm">
 
         {{-- Pencarian dan Filter --}}
@@ -137,7 +133,7 @@
 
         </div>
 
-        {{-- Tabel --}}
+        {{-- Isi Tabel --}}
         <div class="card-body p-0">
 
             <div class="table-responsive">
@@ -146,7 +142,7 @@
 
                     <thead class="table-light">
                         <tr>
-                            <th width="80">No</th>
+                            <th width="70">No</th>
                             <th>Tanggal</th>
                             <th>Nominal Modal</th>
                             <th>Keterangan</th>
@@ -168,7 +164,7 @@
                                     {{ $modal->tanggal->format('d-m-Y') }}
                                 </td>
 
-                                <td class="fw-semibold">
+                                <td class="fw-semibold text-primary">
                                     Rp{{ number_format($modal->nominal, 0, ',', '.') }}
                                 </td>
 

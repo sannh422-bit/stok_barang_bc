@@ -127,8 +127,11 @@ class BarangController extends Controller
 
         $barang->update($validated);
 
+        // Kembali ke halaman tempat barang diedit.
+        $page = max(1, (int) $request->input('page', 1));
+
         return redirect()
-            ->route('barang.index')
+            ->route('barang.index', ['page' => $page])
             ->with('success', 'Barang berhasil diperbarui.');
     }
 
