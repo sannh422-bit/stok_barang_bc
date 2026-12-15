@@ -69,7 +69,6 @@ class BarangKeluarController extends Controller
         ]);
 
         DB::transaction(function () use ($validated) {
-
             $barang = Barang::whereKey($validated['barang_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -91,7 +90,6 @@ class BarangKeluarController extends Controller
 
             $barang->decrement('stok', $validated['jumlah']);
 
-            // Buat pemasukan otomatis hanya untuk penjualan
             if ($validated['jenis_transaksi'] === 'penjualan') {
                 $barangKeluar->pemasukan()->create([
                     'jenis_pemasukan' => 'penjualan',
@@ -135,7 +133,6 @@ class BarangKeluarController extends Controller
         ]);
 
         DB::transaction(function () use ($validated, $barangKeluar) {
-
             $ids = collect([
                 $barangKeluar->barang_id,
                 (int) $validated['barang_id'],
@@ -150,7 +147,12 @@ class BarangKeluarController extends Controller
             $barangLama = $barangs->get($barangKeluar->barang_id);
             $barangBaru = $barangs->get((int) $validated['barang_id']);
 
-            // Kembalikan stok transaksi lama
+            if (!$barangLama || !$barangBaru) {
+                throw ValidationException::withMessages([
+                    'barang_id' => 'Barang tidak ditemukan atau sudah dipindahkan ke Sampah.',
+                ]);
+            }
+
             $barangLama->increment('stok', $barangKeluar->jumlah);
 
             if ($validated['jumlah'] > $barangBaru->fresh()->stok) {
@@ -159,10 +161,8 @@ class BarangKeluarController extends Controller
                 ]);
             }
 
-            // Kurangi stok barang baru
             $barangBaru->decrement('stok', $validated['jumlah']);
 
-            // Simpan perubahan transaksi
             $barangKeluar->update([
                 'barang_id'       => $validated['barang_id'],
                 'jumlah'          => $validated['jumlah'],
@@ -172,15 +172,26 @@ class BarangKeluarController extends Controller
                 'keterangan'      => $validated['keterangan'] ?? null,
             ]);
 
-            // Sinkronisasi pemasukan otomatis
             if ($validated['jenis_transaksi'] === 'penjualan') {
-                $barangKeluar->pemasukan()->updateOrCreate([], [
+                $dataPemasukan = [
                     'jenis_pemasukan' => 'penjualan',
                     'nama_pemasukan'  => 'Penjualan: ' . $barangBaru->nama_barang,
                     'nominal'         => $validated['jumlah'] * $barangBaru->harga_jual,
                     'tanggal'         => $validated['tanggal'],
                     'keterangan'      => $validated['keterangan'] ?? null,
-                ]);
+                ];
+
+                $pemasukan = $barangKeluar->pemasukan()->first();
+
+                if ($pemasukan) {
+                    if ($pemasukan->trashed()) {
+                        $pemasukan->restore();
+                    }
+
+                    $pemasukan->update($dataPemasukan);
+                } else {
+                    $barangKeluar->pemasukan()->create($dataPemasukan);
+                }
             } else {
                 $barangKeluar->pemasukan()->delete();
             }
@@ -192,27 +203,28 @@ class BarangKeluarController extends Controller
     }
 
     /**
-     * Hapus barang keluar.
+     * Pindahkan barang keluar dan pemasukan otomatis ke Sampah.
      */
     public function destroy(BarangKeluar $barangKeluar)
     {
         DB::transaction(function () use ($barangKeluar) {
-
-            $barang = Barang::whereKey($barangKeluar->barang_id)
+            $barang = Barang::withTrashed()
+                ->whereKey($barangKeluar->barang_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Kembalikan stok
+            // Kembalikan stok barang.
             $barang->increment('stok', $barangKeluar->jumlah);
 
-            // Hapus pemasukan terkait jika ada
+            // Pindahkan pemasukan otomatis ke Sampah.
             $barangKeluar->pemasukan()->delete();
 
+            // Pindahkan transaksi barang keluar ke Sampah.
             $barangKeluar->delete();
         });
 
         return redirect()
             ->route('barang-keluar.index')
-            ->with('success', 'Data berhasil dihapus.');
+            ->with('success', 'Data barang keluar berhasil dipindahkan ke Sampah.');
     }
 }

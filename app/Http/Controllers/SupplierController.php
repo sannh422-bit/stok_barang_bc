@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Barang;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 
@@ -14,7 +15,6 @@ class SupplierController extends Controller
     {
         $query = Supplier::query();
 
-        // Pencarian berdasarkan nama supplier.
         if ($request->filled('search')) {
             $query->where('nama_supplier', 'like', '%' . $request->search . '%');
         }
@@ -96,14 +96,24 @@ class SupplierController extends Controller
     }
 
     /**
-     * Menghapus data supplier.
+     * Memindahkan supplier ke Sampah.
      */
     public function destroy(Supplier $supplier)
     {
+        $barangTerkait = Barang::withTrashed()
+            ->where('supplier_id', $supplier->id)
+            ->exists();
+
+        if ($barangTerkait) {
+            return redirect()
+                ->route('supplier.index')
+                ->with('error', 'Supplier tidak dapat dihapus karena masih digunakan oleh data barang.');
+        }
+
         $supplier->delete();
 
         return redirect()
             ->route('supplier.index')
-            ->with('success', 'Supplier berhasil dihapus.');
+            ->with('success', 'Supplier berhasil dipindahkan ke Sampah.');
     }
 }

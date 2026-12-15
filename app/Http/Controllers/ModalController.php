@@ -14,19 +14,19 @@ class ModalController extends Controller
     {
         $query = Modal::query();
 
-        // Pencarian berdasarkan keterangan
+        // Pencarian berdasarkan keterangan.
         if ($request->filled('search')) {
             $search = $request->search;
 
             $query->where('keterangan', 'like', '%' . $search . '%');
         }
 
-        // Filter tanggal mulai
+        // Filter tanggal mulai.
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
 
-        // Filter tanggal akhir
+        // Filter tanggal akhir.
         if ($request->filled('tanggal_akhir')) {
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
@@ -105,7 +105,7 @@ class ModalController extends Controller
     }
 
     /**
-     * Menghapus modal.
+     * Memindahkan modal ke Sampah.
      */
     public function destroy(Modal $modal)
     {
@@ -113,6 +113,6 @@ class ModalController extends Controller
 
         return redirect()
             ->route('modal.index')
-            ->with('success', 'Data modal berhasil dihapus.');
+            ->with('success', 'Data modal berhasil dipindahkan ke Sampah.');
     }
 }

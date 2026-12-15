@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Pemasukan extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'barang_keluar_id',
@@ -25,6 +26,6 @@ class Pemasukan extends Model
 
     public function barangKeluar()
     {
-        return $this->belongsTo(BarangKeluar::class);
+        return $this->belongsTo(BarangKeluar::class)->withTrashed();
     }
 }

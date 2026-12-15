@@ -14,14 +14,14 @@ class PengeluaranController extends Controller
     {
         $query = Pengeluaran::query();
 
-        // Pencarian nama pengeluaran
+        // Pencarian nama pengeluaran.
         if ($request->filled('search')) {
             $search = $request->search;
 
             $query->where('nama_pengeluaran', 'like', '%' . $search . '%');
         }
 
-        // Filter jenis pengeluaran
+        // Filter jenis pengeluaran.
         if ($request->filled('jenis_pengeluaran')) {
             $query->where(
                 'jenis_pengeluaran',
@@ -29,12 +29,12 @@ class PengeluaranController extends Controller
             );
         }
 
-        // Filter tanggal mulai
+        // Filter tanggal mulai.
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
 
-        // Filter tanggal akhir
+        // Filter tanggal akhir.
         if ($request->filled('tanggal_akhir')) {
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
@@ -73,8 +73,7 @@ class PengeluaranController extends Controller
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        // Pengeluaran yang dimasukkan manual tidak terhubung
-        // dengan transaksi Barang Masuk.
+        // Pengeluaran manual tidak terhubung dengan Barang Masuk.
         $validated['barang_masuk_id'] = null;
 
         Pengeluaran::create($validated);
@@ -137,10 +136,11 @@ class PengeluaranController extends Controller
     }
 
     /**
-     * Menghapus pengeluaran operasional.
+     * Memindahkan pengeluaran manual ke Sampah.
      */
     public function destroy(Pengeluaran $pengeluaran)
     {
+        // Pengeluaran pembelian harus dikelola melalui Barang Masuk.
         if ($pengeluaran->barang_masuk_id !== null) {
             return redirect()
                 ->route('pengeluaran.index')
@@ -151,6 +151,6 @@ class PengeluaranController extends Controller
 
         return redirect()
             ->route('pengeluaran.index')
-            ->with('success', 'Pengeluaran berhasil dihapus.');
+            ->with('success', 'Pengeluaran berhasil dipindahkan ke Sampah.');
     }
 }

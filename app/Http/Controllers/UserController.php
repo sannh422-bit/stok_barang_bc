@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 class UserController extends Controller
 {
     /**
-     * Menampilkan daftar pengguna.
+     * Menampilkan daftar pengguna aktif.
      */
     public function index()
     {
@@ -41,7 +41,7 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        // Maksimal hanya 3 akun User.
+        // Maksimal hanya 3 akun User aktif.
         if (
             $validated['role'] === 'user' &&
             User::where('role', 'user')->count() >= 3
@@ -89,7 +89,7 @@ class UserController extends Controller
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
 
-        // Mencegah Admin mengubah role akunnya sendiri menjadi User.
+        // Mencegah Admin mengubah role akunnya sendiri.
         if (
             $user->id === auth()->id() &&
             $user->role === 'admin' &&
@@ -101,7 +101,7 @@ class UserController extends Controller
                 ->with('error', 'Anda tidak dapat mengubah role akun sendiri menjadi User.');
         }
 
-        // Pastikan selalu ada minimal satu Admin.
+        // Memastikan selalu ada minimal satu Admin aktif.
         if (
             $user->role === 'admin' &&
             $validated['role'] === 'user' &&
@@ -113,7 +113,7 @@ class UserController extends Controller
                 ->with('error', 'Tidak dapat mengubah role Admin terakhir menjadi User.');
         }
 
-        // Maksimal hanya 3 akun User.
+        // Maksimal hanya 3 akun User aktif.
         if (
             $validated['role'] === 'user' &&
             $user->role !== 'user' &&
@@ -144,7 +144,7 @@ class UserController extends Controller
     }
 
     /**
-     * Menghapus pengguna.
+     * Memindahkan pengguna ke Sampah.
      */
     public function destroy(User $user)
     {
@@ -166,6 +166,6 @@ class UserController extends Controller
 
         return redirect()
             ->route('users.index')
-            ->with('success', 'Akun User berhasil dihapus.');
+            ->with('success', 'Akun User berhasil dipindahkan ke Sampah.');
     }
 }

@@ -17,7 +17,6 @@ class BarangRusakController extends Controller
     {
         $query = BarangRusak::with('barang');
 
-        // Pencarian nama barang.
         if ($request->filled('search')) {
             $search = $request->search;
 
@@ -26,12 +25,10 @@ class BarangRusakController extends Controller
             });
         }
 
-        // Filter tanggal mulai.
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
 
-        // Filter tanggal akhir.
         if ($request->filled('tanggal_akhir')) {
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
@@ -138,17 +135,20 @@ class BarangRusakController extends Controller
             $barangLama = $barangs->get($barangRusak->barang_id);
             $barangBaru = $barangs->get((int) $request->barang_id);
 
-            // Kembalikan stok dari catatan lama.
+            if (!$barangLama || !$barangBaru) {
+                throw ValidationException::withMessages([
+                    'barang_id' => 'Barang tidak ditemukan atau sudah dipindahkan ke Sampah.',
+                ]);
+            }
+
             $barangLama->increment('stok', $barangRusak->jumlah);
 
-            // Periksa stok setelah pengembalian.
             if ($request->jumlah > $barangBaru->fresh()->stok) {
                 throw ValidationException::withMessages([
                     'jumlah' => 'Jumlah barang rusak melebihi stok tersedia.',
                 ]);
             }
 
-            // Kurangi stok sesuai data baru.
             $barangBaru->decrement('stok', $request->jumlah);
 
             $barangRusak->update([
@@ -165,23 +165,25 @@ class BarangRusakController extends Controller
     }
 
     /**
-     * Menghapus data barang rusak.
+     * Memindahkan data barang rusak ke Sampah.
      */
     public function destroy(BarangRusak $barangRusak)
     {
         DB::transaction(function () use ($barangRusak) {
-            $barang = Barang::whereKey($barangRusak->barang_id)
+            $barang = Barang::withTrashed()
+                ->whereKey($barangRusak->barang_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Kembalikan stok karena catatan kerusakan dihapus.
+            // Kembalikan stok karena catatan dipindahkan ke Sampah.
             $barang->increment('stok', $barangRusak->jumlah);
 
+            // Soft delete.
             $barangRusak->delete();
         });
 
         return redirect()
             ->route('barang-rusak.index')
-            ->with('success', 'Data barang rusak berhasil dihapus.');
+            ->with('success', 'Data barang rusak berhasil dipindahkan ke Sampah.');
     }
 }

@@ -148,6 +148,14 @@
                 </a>
             </li>
 
+            <li class="nav-item">
+                <a href="{{ route('sampah.index') }}"
+                   class="nav-link {{ request()->routeIs('sampah.*') ? 'active' : '' }}">
+                    <i class="bi bi-trash3 me-2"></i>
+                    Sampah
+                </a>
+            </li>
+
         @endif
 
     </ul>

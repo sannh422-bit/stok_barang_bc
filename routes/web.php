@@ -16,6 +16,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ModalController;
 use App\Http\Controllers\PengeluaranController;
 use App\Http\Controllers\PemasukanController;
+use App\Http\Controllers\TrashController;
 
 /*
 |--------------------------------------------------------------------------
@@ -60,11 +61,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // MASTER DATA - ADMIN DAN USER
     // ===========================
 
-    // BARANG
     Route::get('/barang', [BarangController::class, 'index'])
         ->name('barang.index');
 
-    // KATEGORI
     Route::get('/kategori', [KategoriController::class, 'index'])
         ->name('kategori.index');
 
@@ -72,7 +71,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('kategori')
         ->name('kategori.show');
 
-    // SUPPLIER
     Route::get('/supplier', [SupplierController::class, 'index'])
         ->name('supplier.index');
 
@@ -87,11 +85,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:admin')->group(function () {
 
-        // ===========================
         // BARANG
-        // ===========================
-
-        // IMPORT, EXPORT, DAN TEMPLATE EXCEL
         Route::get('/barang/template', [BarangExcelController::class, 'template'])
             ->name('barang.template');
 
@@ -104,8 +98,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/barang/export', [BarangExcelController::class, 'export'])
             ->name('barang.export');
 
-
-        // CRUD BARANG
         Route::get('/barang/create', [BarangController::class, 'create'])
             ->name('barang.create');
 
@@ -125,10 +117,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('barang.destroy');
 
 
-        // ===========================
         // KATEGORI
-        // ===========================
-
         Route::get('/kategori/create', [KategoriController::class, 'create'])
             ->name('kategori.create');
 
@@ -148,10 +137,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('kategori.destroy');
 
 
-        // ===========================
         // SUPPLIER
-        // ===========================
-
         Route::get('/supplier/create', [SupplierController::class, 'create'])
             ->name('supplier.create');
 
@@ -171,24 +157,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('supplier.destroy');
 
 
-        // ===========================
         // KELOLA PENGGUNA
-        // ===========================
-
         Route::resource('users', UserController::class)
             ->except(['show']);
 
 
-        // ===========================
-        // KEUANGAN - ADMIN SAJA
-        // ===========================
-
+        // KEUANGAN
         Route::resource('modal', ModalController::class);
 
         Route::resource('pengeluaran', PengeluaranController::class);
 
         Route::resource('pemasukan', PemasukanController::class);
 
+
+        // ===========================
+        // SAMPAH - ADMIN SAJA
+        // ===========================
+
+        Route::get('/sampah', [TrashController::class, 'index'])
+            ->name('sampah.index');
+
+        Route::post('/sampah/{type}/{id}/restore', [TrashController::class, 'restore'])
+            ->whereNumber('id')
+            ->name('sampah.restore');
     });
 
 

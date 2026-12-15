@@ -14,14 +14,14 @@ class PemasukanController extends Controller
     {
         $query = Pemasukan::query();
 
-        // Pencarian nama pemasukan
+        // Pencarian nama pemasukan.
         if ($request->filled('search')) {
             $search = $request->search;
 
             $query->where('nama_pemasukan', 'like', '%' . $search . '%');
         }
 
-        // Filter jenis pemasukan
+        // Filter jenis pemasukan.
         if ($request->filled('jenis_pemasukan')) {
             $query->where(
                 'jenis_pemasukan',
@@ -29,12 +29,12 @@ class PemasukanController extends Controller
             );
         }
 
-        // Filter tanggal mulai
+        // Filter tanggal mulai.
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
 
-        // Filter tanggal akhir
+        // Filter tanggal akhir.
         if ($request->filled('tanggal_akhir')) {
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
@@ -73,8 +73,7 @@ class PemasukanController extends Controller
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        // Pemasukan manual tidak terhubung dengan
-        // transaksi Barang Keluar.
+        // Pemasukan manual tidak terhubung dengan Barang Keluar.
         $validated['barang_keluar_id'] = null;
 
         Pemasukan::create($validated);
@@ -93,7 +92,7 @@ class PemasukanController extends Controller
     }
 
     /**
-     * Menampilkan form edit.
+     * Menampilkan form edit pemasukan.
      */
     public function edit(Pemasukan $pemasukan)
     {
@@ -137,10 +136,11 @@ class PemasukanController extends Controller
     }
 
     /**
-     * Menghapus pemasukan manual.
+     * Memindahkan pemasukan manual ke Sampah.
      */
     public function destroy(Pemasukan $pemasukan)
     {
+        // Pemasukan penjualan harus dihapus melalui Barang Keluar.
         if ($pemasukan->barang_keluar_id !== null) {
             return redirect()
                 ->route('pemasukan.index')
@@ -151,6 +151,6 @@ class PemasukanController extends Controller
 
         return redirect()
             ->route('pemasukan.index')
-            ->with('success', 'Pemasukan berhasil dihapus.');
+            ->with('success', 'Pemasukan berhasil dipindahkan ke Sampah.');
     }
 }

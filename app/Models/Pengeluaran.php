@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Pengeluaran extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'barang_masuk_id',
         'jenis_pengeluaran',
@@ -22,6 +25,6 @@ class Pengeluaran extends Model
 
     public function barangMasuk()
     {
-        return $this->belongsTo(BarangMasuk::class);
+        return $this->belongsTo(BarangMasuk::class)->withTrashed();
     }
 }

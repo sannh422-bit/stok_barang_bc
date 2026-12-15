@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Barang;
 use App\Models\Kategori;
 use Illuminate\Http\Request;
 
@@ -14,7 +15,6 @@ class KategoriController extends Controller
     {
         $query = Kategori::query();
 
-        // Pencarian berdasarkan nama kategori.
         if ($request->filled('search')) {
             $query->where('nama_kategori', 'like', '%' . $request->search . '%');
         }
@@ -92,14 +92,24 @@ class KategoriController extends Controller
     }
 
     /**
-     * Hapus kategori.
+     * Memindahkan kategori ke Sampah.
      */
     public function destroy(Kategori $kategori)
     {
+        $barangTerkait = Barang::withTrashed()
+            ->where('kategori_id', $kategori->id)
+            ->exists();
+
+        if ($barangTerkait) {
+            return redirect()
+                ->route('kategori.index')
+                ->with('error', 'Kategori tidak dapat dihapus karena masih digunakan oleh data barang.');
+        }
+
         $kategori->delete();
 
         return redirect()
             ->route('kategori.index')
-            ->with('success', 'Kategori berhasil dihapus.');
+            ->with('success', 'Kategori berhasil dipindahkan ke Sampah.');
     }
 }

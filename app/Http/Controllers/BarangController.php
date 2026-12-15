@@ -127,7 +127,6 @@ class BarangController extends Controller
 
         $barang->update($validated);
 
-        // Kembali ke halaman tempat barang diedit.
         $page = max(1, (int) $request->input('page', 1));
 
         return redirect()
@@ -136,18 +135,15 @@ class BarangController extends Controller
     }
 
     /**
-     * Hapus barang.
+     * Memindahkan barang ke Sampah tanpa menghapus gambar.
      */
     public function destroy(Barang $barang)
     {
-        if ($barang->gambar) {
-            Storage::disk('public')->delete($barang->gambar);
-        }
-
+        // Jangan hapus file gambar secara permanen.
         $barang->delete();
 
         return redirect()
             ->route('barang.index')
-            ->with('success', 'Barang berhasil dihapus.');
+            ->with('success', 'Barang berhasil dipindahkan ke Sampah.');
     }
 }
