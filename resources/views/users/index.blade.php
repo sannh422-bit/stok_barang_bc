@@ -172,30 +172,18 @@
                                 {{-- AKSI --}}
                                 <td class="text-center">
 
-                                    @if($user->role === 'admin')
+                                    {{-- TOMBOL EDIT UNTUK ADMIN DAN USER --}}
+                                    <a href="{{ route('users.edit', $user) }}"
+                                       class="btn btn-sm btn-warning"
+                                       title="Edit Pengguna">
 
-                                        <span class="text-muted small">
-                                            <i class="bi bi-lock-fill me-1"></i>
-                                            Dilindungi
-                                        </span>
+                                        <i class="bi bi-pencil-square"></i>
+                                        Edit
 
-                                    @elseif($user->id === auth()->id())
+                                    </a>
 
-                                        <span class="text-muted small">
-                                            <i class="bi bi-lock-fill me-1"></i>
-                                            Akun sendiri
-                                        </span>
-
-                                    @else
-
-                                        <a href="{{ route('users.edit', $user) }}"
-                                           class="btn btn-sm btn-warning"
-                                           title="Edit Pengguna">
-
-                                            <i class="bi bi-pencil-square"></i>
-                                            Edit
-
-                                        </a>
+                                    {{-- TOMBOL HAPUS HANYA UNTUK USER LAIN --}}
+                                    @if($user->role !== 'admin' && $user->id !== auth()->id())
 
                                         <form action="{{ route('users.destroy', $user) }}"
                                               method="POST"
@@ -215,6 +203,13 @@
                                             </button>
 
                                         </form>
+
+                                    @elseif($user->role === 'admin')
+
+                                        <span class="text-muted small ms-1">
+                                            <i class="bi bi-lock-fill me-1"></i>
+                                            Tidak dapat dihapus
+                                        </span>
 
                                     @endif
 

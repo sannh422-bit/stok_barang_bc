@@ -14,11 +14,11 @@ class UserController extends Controller
      */
     public function index()
     {
-    $users = User::orderBy('id', 'asc')->get();
+        $users = User::orderBy('id', 'asc')->get();
 
-    $jumlahUser = User::where('role', 'user')->count();
+        $jumlahUser = User::where('role', 'user')->count();
 
-    return view('users.index', compact('users', 'jumlahUser'));
+        return view('users.index', compact('users', 'jumlahUser'));
     }
 
     /**
@@ -26,15 +26,6 @@ class UserController extends Controller
      */
     public function create()
     {
-        // Maksimal 3 akun User.
-        $jumlahUser = User::where('role', 'user')->count();
-
-        if ($jumlahUser >= 3) {
-            return redirect()
-                ->route('users.index')
-                ->with('error', 'Jumlah akun User sudah mencapai batas maksimal 3 akun.');
-        }
-
         return view('users.create');
     }
 
@@ -43,33 +34,34 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
-        // Pastikan jumlah User belum mencapai batas.
-        $jumlahUser = User::where('role', 'user')->count();
-
-        if ($jumlahUser >= 3) {
-            return redirect()
-                ->route('users.index')
-                ->with('error', 'Jumlah akun User sudah mencapai batas maksimal 3 akun.');
-        }
-
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'role' => ['required', Rule::in(['admin', 'user'])],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
+
+        // Maksimal hanya 3 akun User.
+        if (
+            $validated['role'] === 'user' &&
+            User::where('role', 'user')->count() >= 3
+        ) {
+            return redirect()
+                ->back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Jumlah akun User sudah mencapai batas maksimal 3 akun.');
+        }
 
         User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-
-            // Role selalu User, tidak mengambil dari input form.
-            'role' => 'user',
+            'role' => $validated['role'],
         ]);
 
         return redirect()
             ->route('users.index')
-            ->with('success', 'Akun User berhasil ditambahkan.');
+            ->with('success', 'Akun ' . ucfirst($validated['role']) . ' berhasil ditambahkan.');
     }
 
     /**
@@ -77,13 +69,6 @@ class UserController extends Controller
      */
     public function edit(User $user)
     {
-        // Admin tidak boleh diedit melalui Kelola Pengguna.
-        if ($user->role === 'admin') {
-            return redirect()
-                ->route('users.index')
-                ->with('error', 'Akun Admin tidak dapat diedit melalui Kelola Pengguna.');
-        }
-
         return view('users.edit', compact('user'));
     }
 
@@ -92,13 +77,6 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        // Admin tidak boleh diubah melalui Kelola Pengguna.
-        if ($user->role === 'admin') {
-            return redirect()
-                ->route('users.index')
-                ->with('error', 'Akun Admin tidak dapat diubah melalui Kelola Pengguna.');
-        }
-
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -107,24 +85,62 @@ class UserController extends Controller
                 'email',
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
+            'role' => ['required', Rule::in(['admin', 'user'])],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
+
+        // Mencegah Admin mengubah role akunnya sendiri menjadi User.
+        if (
+            $user->id === auth()->id() &&
+            $user->role === 'admin' &&
+            $validated['role'] !== 'admin'
+        ) {
+            return redirect()
+                ->back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Anda tidak dapat mengubah role akun sendiri menjadi User.');
+        }
+
+        // Pastikan selalu ada minimal satu Admin.
+        if (
+            $user->role === 'admin' &&
+            $validated['role'] === 'user' &&
+            User::where('role', 'admin')->count() <= 1
+        ) {
+            return redirect()
+                ->back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Tidak dapat mengubah role Admin terakhir menjadi User.');
+        }
+
+        // Maksimal hanya 3 akun User.
+        if (
+            $validated['role'] === 'user' &&
+            $user->role !== 'user' &&
+            User::where('role', 'user')->count() >= 3
+        ) {
+            return redirect()
+                ->back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Jumlah akun User sudah mencapai batas maksimal 3 akun.');
+        }
 
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'role' => $validated['role'],
         ];
 
+        // Password hanya diperbarui jika diisi.
         if (!empty($validated['password'])) {
             $data['password'] = Hash::make($validated['password']);
         }
 
-        // Role tidak bisa diubah melalui form edit.
         $user->update($data);
 
         return redirect()
             ->route('users.index')
-            ->with('success', 'Data User berhasil diperbarui.');
+            ->with('success', 'Data pengguna berhasil diperbarui.');
     }
 
     /**
@@ -137,6 +153,13 @@ class UserController extends Controller
             return redirect()
                 ->route('users.index')
                 ->with('error', 'Akun Admin tidak dapat dihapus.');
+        }
+
+        // Pengguna tidak boleh menghapus akunnya sendiri.
+        if ($user->id === auth()->id()) {
+            return redirect()
+                ->route('users.index')
+                ->with('error', 'Anda tidak dapat menghapus akun sendiri.');
         }
 
         $user->delete();

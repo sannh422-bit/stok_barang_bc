@@ -20,6 +20,12 @@ class RegisteredUserController extends Controller
      */
     public function create(): View
     {
+        // Maksimal 3 akun User.
+        if (User::where('role', 'user')->count() >= 3) {
+            return redirect()->route('login')
+                ->with('error', 'Pendaftaran ditutup karena jumlah akun User sudah mencapai batas maksimal.');
+        }
+
         return view('auth.register');
     }
 
@@ -28,8 +34,15 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // Periksa batas maksimal akun User.
+        if (User::where('role', 'user')->count() >= 3) {
+            return redirect()->route('login')
+                ->with('error', 'Pendaftaran gagal. Jumlah akun User sudah mencapai batas maksimal.');
+        }
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
+
             'email' => [
                 'required',
                 'string',
@@ -38,6 +51,7 @@ class RegisteredUserController extends Controller
                 'max:255',
                 'unique:' . User::class,
             ],
+
             'password' => [
                 'required',
                 'confirmed',
@@ -45,8 +59,8 @@ class RegisteredUserController extends Controller
             ],
         ]);
 
-        // Semua pengguna yang mendaftar otomatis menjadi user.
-        // Role admin hanya dapat diberikan melalui pengelolaan pengguna.
+        // Semua pendaftar otomatis menjadi User.
+        // Role tidak boleh ditentukan dari input formulir.
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,

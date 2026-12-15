@@ -10,14 +10,26 @@
     <div class="mb-4">
         <h3 class="fw-bold mb-1">Tambah Pengguna</h3>
         <p class="text-muted mb-0">
-            Tambahkan akun User baru ke dalam sistem.
+            Tambahkan akun pengguna baru ke dalam sistem.
         </p>
     </div>
+
+    {{-- PESAN ERROR --}}
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            {{ session('error') }}
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    @endif
 
     {{-- ERROR VALIDASI --}}
     @if($errors->any())
         <div class="alert alert-danger alert-dismissible fade show">
-
             <strong>Terjadi kesalahan:</strong>
 
             <ul class="mb-0 mt-2">
@@ -30,7 +42,6 @@
                     class="btn-close"
                     data-bs-dismiss="alert">
             </button>
-
         </div>
     @endif
 
@@ -52,7 +63,6 @@
 
                 {{-- NAMA --}}
                 <div class="mb-3">
-
                     <label for="name" class="form-label fw-semibold">
                         Nama Pengguna
                     </label>
@@ -70,12 +80,10 @@
                             {{ $message }}
                         </div>
                     @enderror
-
                 </div>
 
                 {{-- EMAIL --}}
                 <div class="mb-3">
-
                     <label for="email" class="form-label fw-semibold">
                         Email
                     </label>
@@ -93,22 +101,39 @@
                             {{ $message }}
                         </div>
                     @enderror
-
                 </div>
 
-                {{-- INFORMASI ROLE --}}
+                {{-- HAK AKSES --}}
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">
+                    <label for="role" class="form-label fw-semibold">
                         Hak Akses
                     </label>
 
-                    <input type="text"
-                           class="form-control"
-                           value="User"
-                           readonly>
+                    <select name="role"
+                            id="role"
+                            class="form-select @error('role') is-invalid @enderror"
+                            required>
+
+                        <option value="">-- Pilih Hak Akses --</option>
+
+                        <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>
+                            Admin
+                        </option>
+
+                        <option value="user" {{ old('role') == 'user' ? 'selected' : '' }}>
+                            User
+                        </option>
+
+                    </select>
+
+                    @error('role')
+                        <div class="invalid-feedback">
+                            {{ $message }}
+                        </div>
+                    @enderror
 
                     <small class="text-muted">
-                        Akun yang dibuat melalui halaman ini otomatis memiliki hak akses User.
+                        Maksimal terdapat 3 akun dengan hak akses User.
                     </small>
                 </div>
 
@@ -116,7 +141,6 @@
 
                 {{-- PASSWORD --}}
                 <div class="mb-3">
-
                     <label for="password" class="form-label fw-semibold">
                         Password
                     </label>
@@ -133,12 +157,10 @@
                             {{ $message }}
                         </div>
                     @enderror
-
                 </div>
 
                 {{-- KONFIRMASI PASSWORD --}}
                 <div class="mb-4">
-
                     <label for="password_confirmation"
                            class="form-label fw-semibold">
                         Konfirmasi Password
@@ -150,7 +172,6 @@
                            class="form-control"
                            placeholder="Ulangi password"
                            required>
-
                 </div>
 
                 <hr>

@@ -8,23 +8,19 @@
 
     {{-- HEADER --}}
     <div class="mb-4">
-        <h3 class="fw-bold mb-1">Edit Pengguna</h3>
+        <h2 class="mb-1">Edit Pengguna</h2>
+
         <p class="text-muted mb-0">
             Perbarui informasi akun pengguna.
         </p>
     </div>
 
-    {{-- ERROR VALIDASI --}}
-    @if($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show">
+    {{-- PESAN ERROR --}}
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
 
-            <strong>Terjadi kesalahan:</strong>
-
-            <ul class="mb-0 mt-2">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+            <i class="bi bi-exclamation-circle me-2"></i>
+            {{ session('error') }}
 
             <button type="button"
                     class="btn-close"
@@ -34,38 +30,56 @@
         </div>
     @endif
 
-    {{-- FORM EDIT --}}
+    {{-- ERROR VALIDASI --}}
+    @if($errors->any())
+        <div class="alert alert-danger">
+
+            <strong>Terjadi kesalahan:</strong>
+
+            <ul class="mb-0 mt-2">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+
+        </div>
+    @endif
+
+    {{-- FORM EDIT PENGGUNA --}}
     <div class="card border-0 shadow-sm">
 
         <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">
+
+            <h5 class="mb-0 fw-bold">
                 <i class="bi bi-person-gear me-2"></i>
                 Form Edit Pengguna
             </h5>
+
         </div>
 
         <div class="card-body">
 
-            <form action="{{ route('users.update', $user->id) }}"
+            <form action="{{ route('users.update', $user) }}"
                   method="POST">
 
                 @csrf
                 @method('PUT')
 
-                {{-- NAMA --}}
+                {{-- NAMA PENGGUNA --}}
                 <div class="mb-3">
 
                     <label for="name" class="form-label fw-semibold">
                         Nama Pengguna
                     </label>
 
-                    <input type="text"
-                           name="name"
-                           id="name"
-                           class="form-control @error('name') is-invalid @enderror"
-                           value="{{ old('name', $user->name) }}"
-                           placeholder="Masukkan nama pengguna"
-                           required>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        class="form-control @error('name') is-invalid @enderror"
+                        value="{{ old('name', $user->name) }}"
+                        placeholder="Masukkan nama pengguna"
+                        required>
 
                     @error('name')
                         <div class="invalid-feedback">
@@ -82,13 +96,14 @@
                         Email
                     </label>
 
-                    <input type="email"
-                           name="email"
-                           id="email"
-                           class="form-control @error('email') is-invalid @enderror"
-                           value="{{ old('email', $user->email) }}"
-                           placeholder="Masukkan email"
-                           required>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control @error('email') is-invalid @enderror"
+                        value="{{ old('email', $user->email) }}"
+                        placeholder="Masukkan email"
+                        required>
 
                     @error('email')
                         <div class="invalid-feedback">
@@ -98,46 +113,72 @@
 
                 </div>
 
-                {{-- ROLE --}}
+                {{-- HAK AKSES --}}
                 <div class="mb-3">
 
-                    <label class="form-label fw-semibold">
+                    <label for="role" class="form-label fw-semibold">
                         Hak Akses
                     </label>
 
-                    <input type="text"
-                           class="form-control"
-                           value="User"
-                           readonly>
+                    <select
+                        id="role"
+                        name="role"
+                        class="form-select @error('role') is-invalid @enderror"
+                        required>
+
+                        <option value="admin"
+                            {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>
+                            Admin
+                        </option>
+
+                        <option value="user"
+                            {{ old('role', $user->role) === 'user' ? 'selected' : '' }}>
+                            User
+                        </option>
+
+                    </select>
+
+                    @error('role')
+                        <div class="invalid-feedback">
+                            {{ $message }}
+                        </div>
+                    @enderror
 
                     <small class="text-muted">
-                        Hak akses akun User tidak dapat diubah melalui halaman ini.
+                        Maksimal terdapat 3 akun dengan hak akses User.
                     </small>
 
                 </div>
 
                 <hr>
 
-                <h6 class="fw-bold mb-3">
-                    Ubah Password
-                </h6>
+                {{-- UBAH PASSWORD --}}
+                <div class="mb-3">
 
-                <p class="text-muted small">
-                    Kosongkan password jika tidak ingin menggantinya.
-                </p>
+                    <label class="form-label fw-semibold">
+                        Ubah Password
+                    </label>
 
-                {{-- PASSWORD --}}
+                    <small class="text-muted d-block">
+                        Kosongkan password jika tidak ingin menggantinya.
+                    </small>
+
+                </div>
+
+                {{-- PASSWORD BARU --}}
                 <div class="mb-3">
 
                     <label for="password" class="form-label fw-semibold">
                         Password Baru
                     </label>
 
-                    <input type="password"
-                           name="password"
-                           id="password"
-                           class="form-control @error('password') is-invalid @enderror"
-                           placeholder="Masukkan password baru">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control @error('password') is-invalid @enderror"
+                        placeholder="Masukkan password baru"
+                        autocomplete="new-password">
 
                     @error('password')
                         <div class="invalid-feedback">
@@ -148,32 +189,38 @@
                 </div>
 
                 {{-- KONFIRMASI PASSWORD --}}
-                <div class="mb-4">
+                <div class="mb-3">
 
-                    <label for="password_confirmation"
-                           class="form-label fw-semibold">
+                    <label for="password_confirmation" class="form-label fw-semibold">
                         Konfirmasi Password Baru
                     </label>
 
-                    <input type="password"
-                           name="password_confirmation"
-                           id="password_confirmation"
-                           class="form-control"
-                           placeholder="Ulangi password baru">
+                    <input
+                        type="password"
+                        id="password_confirmation"
+                        name="password_confirmation"
+                        class="form-control"
+                        placeholder="Ulangi password baru"
+                        autocomplete="new-password">
 
                 </div>
 
                 <hr>
 
                 {{-- TOMBOL --}}
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-save me-2"></i>
-                    Simpan
-                </button>
+                <div class="d-flex gap-2">
 
-                <a href="{{ route('users.index') }}" class="btn btn-secondary">
-                    Kembali
-                </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>
+                        Simpan
+                    </button>
+
+                    <a href="{{ route('users.index') }}"
+                       class="btn btn-secondary">
+                        Kembali
+                    </a>
+
+                </div>
 
             </form>
 
