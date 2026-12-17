@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Modal;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ModalController extends Controller
 {
@@ -14,19 +16,16 @@ class ModalController extends Controller
     {
         $query = Modal::query();
 
-        // Pencarian berdasarkan keterangan.
         if ($request->filled('search')) {
             $search = $request->search;
 
             $query->where('keterangan', 'like', '%' . $search . '%');
         }
 
-        // Filter tanggal mulai.
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
 
-        // Filter tanggal akhir.
         if ($request->filled('tanggal_akhir')) {
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
@@ -114,5 +113,38 @@ class ModalController extends Controller
         return redirect()
             ->route('modal.index')
             ->with('success', 'Data modal berhasil dipindahkan ke Sampah.');
+    }
+
+    /**
+     * Memindahkan beberapa data modal ke Sampah.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct',
+        ]);
+
+        $jumlah = DB::transaction(function () use ($validated) {
+            $modals = Modal::whereIn('id', $validated['ids'])
+                ->lockForUpdate()
+                ->get();
+
+            if ($modals->count() !== count($validated['ids'])) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Ada data modal yang tidak ditemukan atau sudah berada di Sampah. Silakan muat ulang halaman.',
+                ]);
+            }
+
+            foreach ($modals as $modal) {
+                $modal->delete();
+            }
+
+            return $modals->count();
+        });
+
+        return redirect()
+            ->route('modal.index')
+            ->with('success', $jumlah . ' data modal berhasil dipindahkan ke Sampah.');
     }
 }

@@ -32,9 +32,9 @@
                 ),
                 linear-gradient(
                     145deg,
-                    #0649a8 0%,
-                    #064da0 48%,
-                    #003b91 100%
+                    #29478f 0%,
+                    #1e3a8a 48%,
+                    #172e70 100%
                 );
         }
 
@@ -90,32 +90,6 @@
             font-size: 11px;
             letter-spacing: 2px;
             font-weight: 600;
-        }
-
-        .feature-card {
-            height: 100%;
-            padding: 20px 12px;
-            border-radius: 16px;
-            background: rgba(255,255,255,.11);
-            border: 1px solid rgba(255,255,255,.18);
-            transition: .25s;
-        }
-
-        .feature-card:hover {
-            background: rgba(255,255,255,.19);
-            transform: translateY(-5px);
-        }
-
-        .feature-icon {
-            width: 48px;
-            height: 48px;
-            margin: 0 auto 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(255,255,255,.18);
-            border-radius: 13px;
-            font-size: 23px;
         }
 
         .login-right {
@@ -183,59 +157,12 @@
                      style="width: 65px; height: 4px; background: white; border-radius: 5px;">
                 </div>
 
-                <p class="mx-auto mb-5"
+                <p class="mx-auto mb-0"
                    style="max-width: 510px; line-height: 1.9; color: rgba(255,255,255,.85);">
                     Platform pengelolaan inventaris untuk membantu
                     pencatatan stok, transaksi barang, dan laporan
                     Business Center secara terintegrasi.
                 </p>
-
-                <!-- FITUR SISTEM -->
-                <div class="row g-3">
-
-                    <div class="col-4">
-                        <div class="feature-card">
-                            <div class="feature-icon">
-                                <i class="bi bi-box-seam"></i>
-                            </div>
-                            <div class="fw-bold mb-1">
-                                Inventaris
-                            </div>
-                            <small style="color: rgba(255,255,255,.75);">
-                                Pengelolaan Barang
-                            </small>
-                        </div>
-                    </div>
-
-                    <div class="col-4">
-                        <div class="feature-card">
-                            <div class="feature-icon">
-                                <i class="bi bi-arrow-left-right"></i>
-                            </div>
-                            <div class="fw-bold mb-1">
-                                Transaksi
-                            </div>
-                            <small style="color: rgba(255,255,255,.75);">
-                                Barang Masuk & Keluar
-                            </small>
-                        </div>
-                    </div>
-
-                    <div class="col-4">
-                        <div class="feature-card">
-                            <div class="feature-icon">
-                                <i class="bi bi-bar-chart-line"></i>
-                            </div>
-                            <div class="fw-bold mb-1">
-                                Laporan
-                            </div>
-                            <small style="color: rgba(255,255,255,.75);">
-                                Informasi Inventaris
-                            </small>
-                        </div>
-                    </div>
-
-                </div>
 
                 <div class="mt-5"
                      style="font-size: 12px; color: rgba(255,255,255,.7);">

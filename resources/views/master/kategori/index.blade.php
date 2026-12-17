@@ -26,10 +26,7 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
 
         <div>
-            <h3 class="fw-bold mb-1">
-                Data Kategori
-            </h3>
-
+            <h3 class="fw-bold mb-1">Data Kategori</h3>
             <p class="text-muted mb-0">
                 Kelola seluruh kategori barang Business Center.
             </p>
@@ -78,6 +75,57 @@
             </form>
         </div>
 
+        {{-- Toolbar Pilih Massal --}}
+        @if(auth()->user()->role === 'admin')
+            <div class="card-body border-bottom d-flex justify-content-end align-items-center flex-wrap gap-2">
+
+                <div id="toolbarNormal">
+                    <button type="button" class="btn btn-outline-primary" id="btnModePilih">
+                        <i class="bi bi-check2-square me-1"></i>
+                        Pilih Kategori
+                    </button>
+                </div>
+
+                <div id="toolbarPilih" class="d-none align-items-center flex-wrap gap-2">
+
+                    <span class="text-muted small me-2" id="jumlahDipilih">
+                        0 kategori dipilih
+                    </span>
+
+                    <button type="submit"
+                            form="formHapusMassal"
+                            class="btn btn-danger"
+                            id="btnHapusMassal"
+                            disabled>
+                        <i class="bi bi-trash me-1"></i>
+                        Pindahkan ke Sampah
+                    </button>
+
+                    <button type="button" class="btn btn-secondary" id="btnBatalPilih">
+                        Batal
+                    </button>
+
+                </div>
+
+            </div>
+        @endif
+
+        {{-- Form Hapus Massal --}}
+        @if(auth()->user()->role === 'admin')
+            <form
+                action="{{ route('kategori.bulk-destroy') }}"
+                method="POST"
+                id="formHapusMassal"
+                onsubmit="return confirm('Pindahkan kategori yang dipilih ke Sampah?')">
+
+                @csrf
+                @method('DELETE')
+
+                <div id="inputKategoriTerpilih"></div>
+
+            </form>
+        @endif
+
         {{-- Tabel --}}
         <div class="card-body p-0">
 
@@ -87,12 +135,18 @@
 
                     <thead class="table-light">
                         <tr>
+                            @if(auth()->user()->role === 'admin')
+                                <th width="50" class="kolom-checkbox d-none text-center">
+                                    <input type="checkbox" class="form-check-input" id="pilihSemua">
+                                </th>
+                            @endif
+
                             <th width="80">No</th>
                             <th>Nama Kategori</th>
                             <th>Deskripsi</th>
 
                             @if(auth()->user()->role === 'admin')
-                                <th width="180">Aksi</th>
+                                <th width="180" class="kolom-aksi">Aksi</th>
                             @endif
                         </tr>
                     </thead>
@@ -102,6 +156,15 @@
                         @forelse($kategoris as $kategori)
 
                             <tr>
+
+                                @if(auth()->user()->role === 'admin')
+                                    <td class="kolom-checkbox d-none text-center">
+                                        <input
+                                            type="checkbox"
+                                            class="form-check-input checkbox-kategori"
+                                            value="{{ $kategori->id }}">
+                                    </td>
+                                @endif
 
                                 <td>
                                     {{ $kategoris->firstItem() + $loop->index }}
@@ -116,7 +179,7 @@
                                 </td>
 
                                 @if(auth()->user()->role === 'admin')
-                                    <td>
+                                    <td class="kolom-aksi">
 
                                         <a
                                             href="{{ route('kategori.edit', $kategori->id) }}"
@@ -149,7 +212,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="{{ auth()->user()->role === 'admin' ? 4 : 3 }}"
+                                <td colspan="{{ auth()->user()->role === 'admin' ? 5 : 3 }}"
                                     class="text-center py-5">
                                     Data kategori tidak ditemukan.
                                 </td>
@@ -186,11 +249,9 @@
                                 @foreach($kategoris->getUrlRange(1, $kategoris->lastPage()) as $page => $url)
 
                                     <li class="page-item {{ $kategoris->currentPage() == $page ? 'active' : '' }}">
-
                                         <a class="page-link" href="{{ $url }}">
                                             {{ $page }}
                                         </a>
-
                                     </li>
 
                                 @endforeach
@@ -209,5 +270,88 @@
     </div>
 
 </div>
+
+@if(auth()->user()->role === 'admin')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const btnModePilih = document.getElementById('btnModePilih');
+    const btnBatalPilih = document.getElementById('btnBatalPilih');
+    const toolbarNormal = document.getElementById('toolbarNormal');
+    const toolbarPilih = document.getElementById('toolbarPilih');
+    const jumlahDipilih = document.getElementById('jumlahDipilih');
+    const btnHapusMassal = document.getElementById('btnHapusMassal');
+    const pilihSemua = document.getElementById('pilihSemua');
+    const formHapusMassal = document.getElementById('formHapusMassal');
+    const inputKategoriTerpilih = document.getElementById('inputKategoriTerpilih');
+
+    const checkboxes = document.querySelectorAll('.checkbox-kategori');
+    const kolomCheckbox = document.querySelectorAll('.kolom-checkbox');
+    const kolomAksi = document.querySelectorAll('.kolom-aksi');
+
+    function aktifkanModePilih() {
+        kolomCheckbox.forEach(el => el.classList.remove('d-none'));
+        kolomAksi.forEach(el => el.classList.add('d-none'));
+
+        toolbarNormal.classList.add('d-none');
+        toolbarPilih.classList.remove('d-none');
+        toolbarPilih.classList.add('d-flex');
+
+        perbaruiPilihan();
+    }
+
+    function nonaktifkanModePilih() {
+        kolomCheckbox.forEach(el => el.classList.add('d-none'));
+        kolomAksi.forEach(el => el.classList.remove('d-none'));
+
+        toolbarNormal.classList.remove('d-none');
+        toolbarPilih.classList.add('d-none');
+        toolbarPilih.classList.remove('d-flex');
+
+        checkboxes.forEach(checkbox => checkbox.checked = false);
+        pilihSemua.checked = false;
+
+        perbaruiPilihan();
+    }
+
+    function perbaruiPilihan() {
+        const terpilih = document.querySelectorAll('.checkbox-kategori:checked');
+        const jumlah = terpilih.length;
+
+        jumlahDipilih.textContent = jumlah + ' kategori dipilih';
+        btnHapusMassal.disabled = jumlah === 0;
+
+        pilihSemua.checked = checkboxes.length > 0 && jumlah === checkboxes.length;
+        pilihSemua.indeterminate = jumlah > 0 && jumlah < checkboxes.length;
+
+        inputKategoriTerpilih.innerHTML = '';
+
+        terpilih.forEach(checkbox => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'ids[]';
+            input.value = checkbox.value;
+            inputKategoriTerpilih.appendChild(input);
+        });
+    }
+
+    btnModePilih.addEventListener('click', aktifkanModePilih);
+    btnBatalPilih.addEventListener('click', nonaktifkanModePilih);
+
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', perbaruiPilihan);
+    });
+
+    pilihSemua.addEventListener('change', function () {
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = pilihSemua.checked;
+        });
+
+        perbaruiPilihan();
+    });
+
+});
+</script>
+@endif
 
 @endsection

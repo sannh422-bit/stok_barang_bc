@@ -87,9 +87,9 @@
             </a>
         </li>
 
+        <!-- KEUANGAN -->
         @if(auth()->user()->role === 'admin')
 
-            <!-- KEUANGAN -->
             <li class="mt-3 mb-2 text-white-50 small fw-bold">
                 KEUANGAN
             </li>
@@ -134,11 +134,11 @@
         </li>
 
         <!-- PENGATURAN -->
-        @if(auth()->user()->role === 'admin')
+        <li class="mt-3 mb-2 text-white-50 small fw-bold">
+            PENGATURAN
+        </li>
 
-            <li class="mt-3 mb-2 text-white-50 small fw-bold">
-                PENGATURAN
-            </li>
+        @if(auth()->user()->role === 'admin')
 
             <li class="nav-item">
                 <a href="{{ route('users.index') }}"
@@ -157,6 +157,24 @@
             </li>
 
         @endif
+
+        <!-- LOGOUT -->
+        <li class="nav-item mt-2">
+            <form method="POST"
+                  action="{{ route('logout') }}"
+                  onsubmit="return confirm('Yakin ingin logout dari Business Center?');">
+
+                @csrf
+
+                <button type="submit"
+                        class="nav-link text-white w-100 text-start border-0"
+                        style="background: transparent; cursor: pointer;">
+                    <i class="bi bi-box-arrow-right me-2"></i>
+                    Logout
+                </button>
+
+            </form>
+        </li>
 
     </ul>
 

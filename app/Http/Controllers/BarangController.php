@@ -6,7 +6,9 @@ use App\Models\Barang;
 use App\Models\Kategori;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class BarangController extends Controller
 {
@@ -135,15 +137,53 @@ class BarangController extends Controller
     }
 
     /**
-     * Memindahkan barang ke Sampah tanpa menghapus gambar.
+     * Memindahkan satu barang ke Sampah.
      */
     public function destroy(Barang $barang)
     {
-        // Jangan hapus file gambar secara permanen.
         $barang->delete();
 
         return redirect()
             ->route('barang.index')
             ->with('success', 'Barang berhasil dipindahkan ke Sampah.');
+    }
+
+    /**
+     * Memindahkan beberapa barang sekaligus ke Sampah.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|min:1|distinct',
+        ], [
+            'ids.required' => 'Pilih minimal satu barang.',
+            'ids.min' => 'Pilih minimal satu barang.',
+            'ids.*.distinct' => 'Ada barang yang dipilih lebih dari satu kali.',
+        ]);
+
+        $jumlahDipindahkan = 0;
+
+        DB::transaction(function () use ($validated, &$jumlahDipindahkan) {
+            $barangs = Barang::whereIn('id', $validated['ids'])
+                ->lockForUpdate()
+                ->get();
+
+            if ($barangs->count() !== count($validated['ids'])) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Ada barang yang tidak ditemukan atau sudah berada di Sampah. Muat ulang halaman.',
+                ]);
+            }
+
+            foreach ($barangs as $barang) {
+                // Soft delete: gambar tetap disimpan agar bisa dipulihkan.
+                $barang->delete();
+                $jumlahDipindahkan++;
+            }
+        });
+
+        return redirect()
+            ->route('barang.index')
+            ->with('success', $jumlahDipindahkan . ' barang berhasil dipindahkan ke Sampah.');
     }
 }

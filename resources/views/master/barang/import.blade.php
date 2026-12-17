@@ -1,109 +1,143 @@
 @extends('layouts.app')
 
-@section('title', 'Import Data Barang')
+@section('title', 'Import Barang')
 
 @section('content')
 <div class="container-fluid">
 
-    {{-- HEADER --}}
-    <div class="mb-4">
-        <h3 class="fw-bold mb-1">Import Data Barang</h3>
-        <p class="text-muted mb-0">
-            Tambahkan banyak data barang sekaligus menggunakan file Excel.
-        </p>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">Import Data Barang</h4>
+            <p class="text-muted mb-0">Import data barang beserta gambar melalui Excel dan ZIP.</p>
+        </div>
+
     </div>
 
-    {{-- PETUNJUK --}}
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
-            <h5 class="fw-bold mb-3">
-                <i class="bi bi-info-circle me-2 text-primary"></i>
-                Petunjuk Import
-            </h5>
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show">
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
 
-            <ol class="mb-0">
-                <li class="mb-2">
-                    Download template Excel terlebih dahulu.
-                    <a href="{{ route('barang.template') }}" class="fw-semibold">
-                        Download Template
-                    </a>
-                </li>
-                <li class="mb-2">
-                    Isi data barang sesuai kolom yang tersedia.
-                </li>
-                <li class="mb-2">
-                    Pastikan nama kategori dan supplier sudah terdaftar di sistem.
-                </li>
-                <li class="mb-2">
-                    Kode barang tidak boleh sama dengan data yang sudah ada.
-                </li>
-                <li>
-                    Simpan file dalam format XLSX, XLS, atau CSV.
-                </li>
-            </ol>
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show">
+            {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="alert alert-danger">
+            <strong>Import gagal:</strong>
+            <ul class="mb-0 mt-2">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <div class="mb-4">
+                <h5 class="mb-2">
+                    <i class="bi bi-file-earmark-excel text-success me-2"></i>
+                    1. Siapkan File Excel
+                </h5>
+
+                <p class="text-muted">
+                    Gunakan template Excel agar susunan kolom sesuai dengan format import.
+                </p>
+
+                <a href="{{ route('barang.template') }}" class="btn btn-success">
+                    <i class="bi bi-download me-1"></i> Download Template Excel
+                </a>
+            </div>
 
             <hr>
 
-            <p class="text-muted small mb-0">
-                <strong>Catatan:</strong> Import hanya menambahkan barang baru.
-                Gambar barang tidak disertakan dan dapat ditambahkan melalui
-                menu Edit Barang. Stok yang diimpor menjadi stok awal dan
-                tidak membuat transaksi Barang Masuk.
-            </p>
-        </div>
-    </div>
+            <div class="mb-4">
+                <h5 class="mb-2">
+                    <i class="bi bi-images text-primary me-2"></i>
+                    2. Siapkan ZIP Gambar (Opsional)
+                </h5>
 
-    {{-- FORM IMPORT --}}
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
-            <h5 class="fw-bold mb-3">Pilih File Excel</h5>
+                <p class="text-muted mb-2">
+                    Masukkan semua gambar barang ke dalam satu file ZIP.
+                    Nama setiap gambar harus sama dengan <strong>kode_barang</strong> pada Excel.
+                </p>
 
-            @if ($errors->any())
-                <div class="alert alert-danger">
-                    @foreach ($errors->all() as $error)
-                        <div>{{ $error }}</div>
-                    @endforeach
+                <div class="bg-light rounded p-3">
+                    <strong>Contoh nama gambar:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>BRG001.jpg</li>
+                        <li>BRG002.png</li>
+                        <li>BRG003.jpeg</li>
+                        <li>BRG004.webp</li>
+                    </ul>
                 </div>
-            @endif
 
-            <form action="{{ route('barang.import') }}"
-                  method="POST"
-                  enctype="multipart/form-data">
+                <small class="text-muted d-block mt-2">
+                    Format gambar yang didukung: JPG, JPEG, PNG, dan WEBP.
+                    Gambar yang tidak ditemukan akan dilewati tanpa menggagalkan import.
+                </small>
+            </div>
 
+            <hr>
+
+            <form action="{{ route('barang.import') }}" method="POST" enctype="multipart/form-data">
                 @csrf
 
-                <div class="mb-3">
+                <div class="mb-4">
                     <label for="file" class="form-label fw-semibold">
-                        File Excel
+                        File Excel <span class="text-danger">*</span>
                     </label>
 
-                    <input type="file"
-                           name="file"
-                           id="file"
-                           class="form-control"
-                           accept=".xlsx,.xls,.csv"
-                           required>
+                    <input
+                        type="file"
+                        name="file"
+                        id="file"
+                        class="form-control"
+                        accept=".xlsx,.xls,.csv"
+                        required
+                    >
 
-                    <small class="text-muted">
-                        Format XLSX, XLS, atau CSV. Maksimal 5 MB.
-                    </small>
+                    <small class="text-muted">Format XLSX, XLS, atau CSV. Maksimal 5 MB.</small>
                 </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-upload me-2"></i>
-                        Import Sekarang
-                    </button>
+                <div class="mb-4">
+                    <label for="file_gambar" class="form-label fw-semibold">
+                        File ZIP Gambar (Opsional)
+                    </label>
 
-                    <a href="{{ route('barang.index') }}"
-                       class="btn btn-secondary">
-                        Kembali
-                    </a>
+                    <input
+                        type="file"
+                        name="file_gambar"
+                        id="file_gambar"
+                        class="form-control"
+                        accept=".zip"
+                    >
+
+                    <small class="text-muted">Format ZIP. Maksimal 20 MB.</small>
                 </div>
 
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>
+                    ZIP boleh dikosongkan jika belum memiliki gambar. Data barang tetap akan diimport.
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-upload me-1"></i> Import Barang
+                </button>
+
+                <a href="{{ route('barang.index') }}" class="btn btn-light">
+                    Batal
+                </a>
             </form>
+
         </div>
     </div>
-
 </div>
 @endsection

@@ -31,12 +31,8 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
 
-    // ===========================
     // GAMBAR BARANG
-    // ===========================
-
     Route::get('/gambar-barang/{filename}', function ($filename) {
-
         $path = storage_path('app/public/gambar-barang/' . $filename);
 
         if (!is_file($path)) {
@@ -44,23 +40,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         }
 
         return response()->file($path);
-
     })->where('filename', '[A-Za-z0-9._-]+')
       ->name('gambar-barang.show');
 
 
-    // ===========================
     // DASHBOARD
-    // ===========================
-
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
 
 
-    // ===========================
     // MASTER DATA - ADMIN DAN USER
-    // ===========================
-
     Route::get('/barang', [BarangController::class, 'index'])
         ->name('barang.index');
 
@@ -79,10 +68,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('supplier.show');
 
 
-    // ===========================
     // MASTER DATA - ADMIN SAJA
-    // ===========================
-
     Route::middleware('role:admin')->group(function () {
 
         // BARANG
@@ -104,6 +90,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/barang', [BarangController::class, 'store'])
             ->name('barang.store');
 
+        Route::delete('/barang/hapus-massal', [BarangController::class, 'bulkDestroy'])
+            ->name('barang.bulk-destroy');
+
         Route::get('/barang/{barang}/edit', [BarangController::class, 'edit'])
             ->whereNumber('barang')
             ->name('barang.edit');
@@ -124,6 +113,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/kategori', [KategoriController::class, 'store'])
             ->name('kategori.store');
 
+        Route::delete('/kategori/hapus-massal', [KategoriController::class, 'bulkDestroy'])
+            ->name('kategori.bulk-destroy');
+
         Route::get('/kategori/{kategori}/edit', [KategoriController::class, 'edit'])
             ->whereNumber('kategori')
             ->name('kategori.edit');
@@ -143,6 +135,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('/supplier', [SupplierController::class, 'store'])
             ->name('supplier.store');
+
+        Route::delete('/supplier/hapus-massal', [SupplierController::class, 'bulkDestroy'])
+            ->name('supplier.bulk-destroy');
 
         Route::get('/supplier/{supplier}/edit', [SupplierController::class, 'edit'])
             ->whereNumber('supplier')
@@ -165,17 +160,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // KEUANGAN
         Route::resource('modal', ModalController::class);
 
+        Route::delete('/modal/hapus-massal', [ModalController::class, 'bulkDestroy'])
+            ->name('modal.bulk-destroy');
+
         Route::resource('pengeluaran', PengeluaranController::class);
+
+        Route::delete('/pengeluaran/hapus-massal', [PengeluaranController::class, 'bulkDestroy'])
+            ->name('pengeluaran.bulk-destroy');
 
         Route::resource('pemasukan', PemasukanController::class);
 
+        Route::delete('/pemasukan/hapus-massal', [PemasukanController::class, 'bulkDestroy'])
+            ->name('pemasukan.bulk-destroy');
 
-        // ===========================
+
         // SAMPAH - ADMIN SAJA
-        // ===========================
-
         Route::get('/sampah', [TrashController::class, 'index'])
             ->name('sampah.index');
+
+        Route::delete('/sampah/hapus-massal', [TrashController::class, 'bulkDestroy'])
+            ->name('sampah.bulk-destroy');
 
         Route::post('/sampah/{type}/{id}/restore', [TrashController::class, 'restore'])
             ->whereNumber('id')
@@ -183,13 +187,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
 
-    // ===========================
     // TRANSAKSI - ADMIN DAN USER
-    // ===========================
-
     Route::resource('barang-masuk', BarangMasukController::class);
 
+    Route::delete('/barang-masuk/hapus-massal', [BarangMasukController::class, 'bulkDestroy'])
+        ->middleware('role:admin')
+        ->name('barang-masuk.bulk-destroy');
+
     Route::resource('barang-keluar', BarangKeluarController::class);
+
+    Route::delete('/barang-keluar/hapus-massal', [BarangKeluarController::class, 'bulkDestroy'])
+        ->middleware('role:admin')
+        ->name('barang-keluar.bulk-destroy');
 
     Route::resource('barang-rusak', BarangRusakController::class)
         ->except(['show'])
@@ -197,11 +206,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
             'barang-rusak' => 'barangRusak'
         ]);
 
+    Route::delete('/barang-rusak/hapus-massal', [BarangRusakController::class, 'bulkDestroy'])
+        ->middleware('role:admin')
+        ->name('barang-rusak.bulk-destroy');
 
-    // ===========================
+
     // LAPORAN - ADMIN DAN USER
-    // ===========================
-
     Route::get('/laporan/stok', [LaporanController::class, 'stok'])
         ->name('laporan.stok');
 
@@ -215,10 +225,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('laporan.pendapatan');
 
 
-    // ===========================
     // PROFILE - ADMIN DAN USER
-    // ===========================
-
     Route::get('/profile', [ProfileController::class, 'edit'])
         ->name('profile.edit');
 
@@ -229,10 +236,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('profile.destroy');
 
 
-    // ===========================
     // PENDAPATAN
-    // ===========================
-
     Route::get('/pendapatan', [DashboardController::class, 'pendapatan'])
         ->name('pendapatan.index');
 

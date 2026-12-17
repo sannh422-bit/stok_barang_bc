@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\Kategori;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class KategoriController extends Controller
 {
@@ -92,7 +93,7 @@ class KategoriController extends Controller
     }
 
     /**
-     * Memindahkan kategori ke Sampah.
+     * Memindahkan satu kategori ke Sampah.
      */
     public function destroy(Kategori $kategori)
     {
@@ -111,5 +112,60 @@ class KategoriController extends Controller
         return redirect()
             ->route('kategori.index')
             ->with('success', 'Kategori berhasil dipindahkan ke Sampah.');
+    }
+
+    /**
+     * Memindahkan beberapa kategori ke Sampah.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct',
+        ]);
+
+        $ids = $validated['ids'];
+
+        $kategoris = Kategori::whereIn('id', $ids)
+            ->lockForUpdate()
+            ->get();
+
+        if ($kategoris->count() !== count($ids)) {
+            return redirect()
+                ->route('kategori.index')
+                ->with('error', 'Sebagian kategori tidak ditemukan atau sudah berada di Sampah.');
+        }
+
+        $kategoriTerpakai = [];
+
+        foreach ($kategoris as $kategori) {
+            $digunakan = Barang::withTrashed()
+                ->where('kategori_id', $kategori->id)
+                ->exists();
+
+            if ($digunakan) {
+                $kategoriTerpakai[] = $kategori->nama_kategori;
+            }
+        }
+
+        if (!empty($kategoriTerpakai)) {
+            return redirect()
+                ->route('kategori.index')
+                ->with(
+                    'error',
+                    'Tidak dapat memindahkan kategori berikut karena masih digunakan oleh data barang: ' .
+                    implode(', ', $kategoriTerpakai) . '.'
+                );
+        }
+
+        DB::transaction(function () use ($kategoris) {
+            foreach ($kategoris as $kategori) {
+                $kategori->delete();
+            }
+        });
+
+        return redirect()
+            ->route('kategori.index')
+            ->with('success', count($ids) . ' kategori berhasil dipindahkan ke Sampah.');
     }
 }

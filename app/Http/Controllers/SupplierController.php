@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Barang;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SupplierController extends Controller
 {
@@ -96,7 +97,7 @@ class SupplierController extends Controller
     }
 
     /**
-     * Memindahkan supplier ke Sampah.
+     * Memindahkan satu supplier ke Sampah.
      */
     public function destroy(Supplier $supplier)
     {
@@ -115,5 +116,60 @@ class SupplierController extends Controller
         return redirect()
             ->route('supplier.index')
             ->with('success', 'Supplier berhasil dipindahkan ke Sampah.');
+    }
+
+    /**
+     * Memindahkan beberapa supplier ke Sampah.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct',
+        ]);
+
+        $ids = $validated['ids'];
+
+        $suppliers = Supplier::whereIn('id', $ids)
+            ->lockForUpdate()
+            ->get();
+
+        if ($suppliers->count() !== count($ids)) {
+            return redirect()
+                ->route('supplier.index')
+                ->with('error', 'Sebagian supplier tidak ditemukan atau sudah berada di Sampah.');
+        }
+
+        $supplierTerpakai = [];
+
+        foreach ($suppliers as $supplier) {
+            $digunakan = Barang::withTrashed()
+                ->where('supplier_id', $supplier->id)
+                ->exists();
+
+            if ($digunakan) {
+                $supplierTerpakai[] = $supplier->nama_supplier;
+            }
+        }
+
+        if (!empty($supplierTerpakai)) {
+            return redirect()
+                ->route('supplier.index')
+                ->with(
+                    'error',
+                    'Tidak dapat memindahkan supplier berikut karena masih digunakan oleh data barang: ' .
+                    implode(', ', $supplierTerpakai) . '.'
+                );
+        }
+
+        DB::transaction(function () use ($suppliers) {
+            foreach ($suppliers as $supplier) {
+                $supplier->delete();
+            }
+        });
+
+        return redirect()
+            ->route('supplier.index')
+            ->with('success', count($ids) . ' supplier berhasil dipindahkan ke Sampah.');
     }
 }

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Pemasukan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PemasukanController extends Controller
 {
@@ -14,14 +16,12 @@ class PemasukanController extends Controller
     {
         $query = Pemasukan::query();
 
-        // Pencarian nama pemasukan.
         if ($request->filled('search')) {
             $search = $request->search;
 
             $query->where('nama_pemasukan', 'like', '%' . $search . '%');
         }
 
-        // Filter jenis pemasukan.
         if ($request->filled('jenis_pemasukan')) {
             $query->where(
                 'jenis_pemasukan',
@@ -29,12 +29,10 @@ class PemasukanController extends Controller
             );
         }
 
-        // Filter tanggal mulai.
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
 
-        // Filter tanggal akhir.
         if ($request->filled('tanggal_akhir')) {
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
@@ -73,7 +71,6 @@ class PemasukanController extends Controller
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        // Pemasukan manual tidak terhubung dengan Barang Keluar.
         $validated['barang_keluar_id'] = null;
 
         Pemasukan::create($validated);
@@ -96,7 +93,6 @@ class PemasukanController extends Controller
      */
     public function edit(Pemasukan $pemasukan)
     {
-        // Pemasukan penjualan dikelola melalui Barang Keluar.
         if ($pemasukan->barang_keluar_id !== null) {
             return redirect()
                 ->route('pemasukan.index')
@@ -140,7 +136,6 @@ class PemasukanController extends Controller
      */
     public function destroy(Pemasukan $pemasukan)
     {
-        // Pemasukan penjualan harus dihapus melalui Barang Keluar.
         if ($pemasukan->barang_keluar_id !== null) {
             return redirect()
                 ->route('pemasukan.index')
@@ -152,5 +147,50 @@ class PemasukanController extends Controller
         return redirect()
             ->route('pemasukan.index')
             ->with('success', 'Pemasukan berhasil dipindahkan ke Sampah.');
+    }
+
+    /**
+     * Memindahkan beberapa pemasukan manual ke Sampah.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct',
+        ]);
+
+        $jumlah = DB::transaction(function () use ($validated) {
+
+            $pemasukans = Pemasukan::whereIn('id', $validated['ids'])
+                ->lockForUpdate()
+                ->get();
+
+            if ($pemasukans->count() !== count($validated['ids'])) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Ada data pemasukan yang tidak ditemukan atau sudah berada di Sampah. Silakan muat ulang halaman.',
+                ]);
+            }
+
+            // Pastikan tidak ada pemasukan otomatis dari Barang Keluar.
+            $adaOtomatis = $pemasukans->contains(function ($pemasukan) {
+                return $pemasukan->barang_keluar_id !== null;
+            });
+
+            if ($adaOtomatis) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Pemasukan otomatis dari Penjualan tidak dapat dihapus secara terpisah.',
+                ]);
+            }
+
+            foreach ($pemasukans as $pemasukan) {
+                $pemasukan->delete();
+            }
+
+            return $pemasukans->count();
+        });
+
+        return redirect()
+            ->route('pemasukan.index')
+            ->with('success', $jumlah . ' data pemasukan berhasil dipindahkan ke Sampah.');
     }
 }

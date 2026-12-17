@@ -203,7 +203,7 @@ class BarangKeluarController extends Controller
     }
 
     /**
-     * Pindahkan barang keluar dan pemasukan otomatis ke Sampah.
+     * Pindahkan satu barang keluar dan pemasukan otomatis ke Sampah.
      */
     public function destroy(BarangKeluar $barangKeluar)
     {
@@ -213,18 +213,82 @@ class BarangKeluarController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Kembalikan stok barang.
             $barang->increment('stok', $barangKeluar->jumlah);
 
-            // Pindahkan pemasukan otomatis ke Sampah.
             $barangKeluar->pemasukan()->delete();
 
-            // Pindahkan transaksi barang keluar ke Sampah.
             $barangKeluar->delete();
         });
 
         return redirect()
             ->route('barang-keluar.index')
             ->with('success', 'Data barang keluar berhasil dipindahkan ke Sampah.');
+    }
+
+    /**
+     * Pindahkan beberapa barang keluar dan pemasukan otomatis ke Sampah.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'   => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct',
+        ], [
+            'ids.required' => 'Pilih minimal satu data barang keluar.',
+            'ids.min'      => 'Pilih minimal satu data barang keluar.',
+        ]);
+
+        $jumlahDipindahkan = 0;
+
+        DB::transaction(function () use ($validated, &$jumlahDipindahkan) {
+            $barangKeluars = BarangKeluar::whereIn('id', $validated['ids'])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($barangKeluars->count() !== count($validated['ids'])) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Sebagian data tidak ditemukan atau sudah berada di Sampah. Muat ulang halaman.',
+                ]);
+            }
+
+            $barangIds = $barangKeluars
+                ->pluck('barang_id')
+                ->unique()
+                ->sort()
+                ->values();
+
+            $barangs = Barang::withTrashed()
+                ->whereIn('id', $barangIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            foreach ($barangKeluars as $keluar) {
+                $barang = $barangs->get($keluar->barang_id);
+
+                if (!$barang) {
+                    throw ValidationException::withMessages([
+                        'ids' => 'Barang terkait tidak ditemukan. Tidak ada data yang dipindahkan.',
+                    ]);
+                }
+
+                // Kembalikan stok barang.
+                $barang->increment('stok', $keluar->jumlah);
+
+                // Pindahkan pemasukan otomatis ke Sampah.
+                $keluar->pemasukan()->delete();
+
+                // Pindahkan transaksi ke Sampah.
+                $keluar->delete();
+
+                $jumlahDipindahkan++;
+            }
+        });
+
+        return redirect()
+            ->route('barang-keluar.index')
+            ->with('success', $jumlahDipindahkan . ' data barang keluar berhasil dipindahkan ke Sampah.');
     }
 }

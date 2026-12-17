@@ -6,11 +6,18 @@
 
 <div class="container-fluid">
 
-    {{-- NOTIFIKASI SUKSES --}}
+    {{-- NOTIFIKASI --}}
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show">
             <i class="bi bi-check-circle me-2"></i>
             {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show">
+            {{ session('error') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
@@ -22,7 +29,6 @@
         @endphp
 
         <div class="alert {{ $hasilImport['gagal'] > 0 ? 'alert-warning' : 'alert-success' }} alert-dismissible fade show">
-
             <h6 class="fw-bold mb-2">
                 <i class="bi bi-file-earmark-spreadsheet me-2"></i>
                 Hasil Import Data Barang
@@ -40,7 +46,6 @@
 
             @if(!empty($hasilImport['errors']))
                 <hr>
-
                 <h6 class="fw-bold">Detail Data yang Gagal:</h6>
 
                 <div class="table-responsive">
@@ -52,7 +57,6 @@
                                 <th>Keterangan</th>
                             </tr>
                         </thead>
-
                         <tbody>
                             @foreach($hasilImport['errors'] as $error)
                                 <tr>
@@ -66,18 +70,12 @@
                 </div>
             @endif
 
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Close">
-            </button>
-
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
 
     {{-- HEADER --}}
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-
         <div>
             <h3 class="fw-bold mb-1">Data Barang</h3>
             <p class="text-muted mb-0">
@@ -85,47 +83,37 @@
             </p>
         </div>
 
-        {{-- TOMBOL KHUSUS ADMIN --}}
         @if(auth()->user()->role === 'admin')
             <div class="d-flex flex-wrap gap-2">
-
-                <a href="{{ route('barang.template') }}"
-                   class="btn btn-outline-success">
+                <a href="{{ route('barang.template') }}" class="btn btn-outline-success">
                     <i class="bi bi-file-earmark-arrow-down me-1"></i>
                     Download Template
                 </a>
 
-                <a href="{{ route('barang.import.form') }}"
-                   class="btn btn-success">
+                <a href="{{ route('barang.import.form') }}" class="btn btn-success">
                     <i class="bi bi-file-earmark-arrow-up me-1"></i>
                     Import Excel
                 </a>
 
-                <a href="{{ route('barang.export') }}"
-                   class="btn btn-outline-primary">
+                <a href="{{ route('barang.export') }}" class="btn btn-outline-primary">
                     <i class="bi bi-file-earmark-excel me-1"></i>
                     Export Excel
                 </a>
 
-                <a href="{{ route('barang.create') }}"
-                   class="btn btn-primary">
+                <a href="{{ route('barang.create') }}" class="btn btn-primary">
                     <i class="bi bi-plus-circle me-1"></i>
                     Tambah Barang
                 </a>
-
             </div>
         @endif
-
     </div>
 
-    {{-- CARD --}}
     <div class="card border-0 shadow-sm">
 
         {{-- PENCARIAN DAN FILTER --}}
         <div class="card-body border-bottom">
             <form action="{{ route('barang.index') }}" method="GET">
                 <div class="row g-2">
-
                     <div class="col-md-4">
                         <input
                             type="text"
@@ -138,7 +126,6 @@
                     <div class="col-md-3">
                         <select name="kategori_id" class="form-select">
                             <option value="">Semua Kategori</option>
-
                             @foreach($kategoris as $kategori)
                                 <option
                                     value="{{ $kategori->id }}"
@@ -152,7 +139,6 @@
                     <div class="col-md-3">
                         <select name="supplier_id" class="form-select">
                             <option value="">Semua Supplier</option>
-
                             @foreach($suppliers as $supplier)
                                 <option
                                     value="{{ $supplier->id }}"
@@ -175,7 +161,6 @@
                             <i class="bi bi-arrow-counterclockwise"></i>
                         </a>
                     </div>
-
                 </div>
             </form>
         </div>
@@ -183,11 +168,58 @@
         {{-- TABEL BARANG --}}
         <div class="card-body p-0">
 
+            @if(auth()->user()->role === 'admin' && $barangs->count() > 0)
+                <div class="card-body border-bottom d-flex justify-content-end align-items-center flex-wrap gap-2">
+
+                    <button type="button" class="btn btn-outline-danger" id="tombolModePilih">
+                        <i class="bi bi-check2-square me-1"></i>
+                        Pilih Barang
+                    </button>
+
+                    <div id="areaAksiMassal" class="d-none align-items-center flex-wrap gap-2">
+                        <span class="fw-semibold">
+                            <span id="jumlahDipilih">0</span> barang dipilih
+                        </span>
+
+                        <button type="submit"
+                                form="formHapusMassal"
+                                class="btn btn-danger"
+                                id="tombolHapusMassal"
+                                disabled>
+                            <i class="bi bi-trash me-1"></i>
+                            Pindahkan ke Sampah
+                        </button>
+
+                        <button type="button" class="btn btn-secondary" id="tombolBatalPilih">
+                            Batal
+                        </button>
+                    </div>
+                </div>
+            @endif
+
+            {{-- FORM HAPUS MASSAL --}}
+            @if(auth()->user()->role === 'admin')
+                <form action="{{ route('barang.bulk-destroy') }}"
+                      method="POST"
+                      id="formHapusMassal">
+                    @csrf
+                    @method('DELETE')
+                </form>
+            @endif
+
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-
                     <thead class="table-light">
                         <tr>
+                            @if(auth()->user()->role === 'admin')
+                                <th class="kolom-pilihan d-none text-center" width="45">
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           id="pilihSemua"
+                                           title="Pilih Semua">
+                                </th>
+                            @endif
+
                             <th>No</th>
                             <th>Gambar</th>
                             <th>Kode</th>
@@ -207,11 +239,18 @@
                     <tbody>
                         @forelse($barangs as $barang)
                             <tr>
-                                <td>
-                                    {{ $barangs->firstItem() + $loop->index }}
-                                </td>
+                                @if(auth()->user()->role === 'admin')
+                                    <td class="kolom-pilihan d-none text-center">
+                                        <input type="checkbox"
+                                               class="form-check-input checkbox-barang"
+                                               name="ids[]"
+                                               value="{{ $barang->id }}"
+                                               form="formHapusMassal">
+                                    </td>
+                                @endif
 
-                                {{-- GAMBAR --}}
+                                <td>{{ $barangs->firstItem() + $loop->index }}</td>
+
                                 <td>
                                     @if($barang->gambar)
                                         <img
@@ -222,9 +261,8 @@
                                             class="rounded border"
                                             style="object-fit: cover;">
                                     @else
-                                        <div
-                                            class="bg-light border rounded d-flex align-items-center justify-content-center"
-                                            style="width: 55px; height: 55px;">
+                                        <div class="bg-light border rounded d-flex align-items-center justify-content-center"
+                                             style="width: 55px; height: 55px;">
                                             <i class="bi bi-image text-muted fs-4"></i>
                                         </div>
                                     @endif
@@ -244,9 +282,8 @@
                                     Rp {{ number_format($barang->harga_jual, 0, ',', '.') }}
                                 </td>
 
-                                {{-- AKSI KHUSUS ADMIN --}}
                                 @if(auth()->user()->role === 'admin')
-                                    <td>
+                                    <td class="kolom-aksi">
                                         <a
                                             href="{{ route('barang.edit', [
                                                 'barang' => $barang->id,
@@ -256,26 +293,21 @@
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
 
-                                        <form
-                                            action="{{ route('barang.destroy', $barang->id) }}"
-                                            method="POST"
-                                            class="d-inline">
-
+                                        <form action="{{ route('barang.destroy', $barang->id) }}"
+                                              method="POST"
+                                              class="d-inline">
                                             @csrf
                                             @method('DELETE')
 
-                                            <button
-                                                type="submit"
-                                                class="btn btn-danger btn-sm"
-                                                onclick="return confirm('Hapus barang ini?')">
+                                            <button type="submit"
+                                                    class="btn btn-danger btn-sm"
+                                                    onclick="return confirm('Hapus barang ini?')">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
                                     </td>
                                 @endif
-
                             </tr>
-
                         @empty
                             <tr>
                                 <td colspan="{{ auth()->user()->role === 'admin' ? 10 : 9 }}"
@@ -285,17 +317,14 @@
                             </tr>
                         @endforelse
                     </tbody>
-
                 </table>
             </div>
-
         </div>
 
         {{-- PAGINATION --}}
         @if($barangs->total() > 0)
             <div class="card-body border-top">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-
                     <small class="text-muted">
                         Menampilkan {{ $barangs->firstItem() }}
                         sampai {{ $barangs->lastItem() }}
@@ -305,27 +334,105 @@
                     @if($barangs->lastPage() > 1)
                         <nav aria-label="Navigasi halaman">
                             <ul class="pagination mb-0">
-
                                 @foreach($barangs->getUrlRange(1, $barangs->lastPage()) as $page => $url)
                                     <li class="page-item {{ $barangs->currentPage() == $page ? 'active' : '' }}">
-                                        <a
-                                            class="page-link"
-                                            href="{{ $url }}">
+                                        <a class="page-link" href="{{ $url }}">
                                             {{ $page }}
                                         </a>
                                     </li>
                                 @endforeach
-
                             </ul>
                         </nav>
                     @endif
-
                 </div>
             </div>
         @endif
 
     </div>
-
 </div>
+
+@if(auth()->user()->role === 'admin')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tombolModePilih = document.getElementById('tombolModePilih');
+    const tombolBatalPilih = document.getElementById('tombolBatalPilih');
+    const areaAksiMassal = document.getElementById('areaAksiMassal');
+    const kolomPilihan = document.querySelectorAll('.kolom-pilihan');
+    const kolomAksi = document.querySelectorAll('.kolom-aksi');
+    const pilihSemua = document.getElementById('pilihSemua');
+    const checkboxes = document.querySelectorAll('.checkbox-barang');
+    const jumlahDipilih = document.getElementById('jumlahDipilih');
+    const tombolHapus = document.getElementById('tombolHapusMassal');
+    const formHapus = document.getElementById('formHapusMassal');
+
+    function perbaruiPilihan() {
+        const terpilih = document.querySelectorAll('.checkbox-barang:checked').length;
+
+        jumlahDipilih.textContent = terpilih;
+        tombolHapus.disabled = terpilih === 0;
+
+        if (pilihSemua) {
+            pilihSemua.checked = checkboxes.length > 0 && terpilih === checkboxes.length;
+            pilihSemua.indeterminate = terpilih > 0 && terpilih < checkboxes.length;
+        }
+    }
+
+    function aktifkanModePilih() {
+        kolomPilihan.forEach(kolom => kolom.classList.remove('d-none'));
+        kolomAksi.forEach(kolom => kolom.classList.add('d-none'));
+
+        tombolModePilih.classList.add('d-none');
+        areaAksiMassal.classList.remove('d-none');
+        areaAksiMassal.classList.add('d-flex');
+    }
+
+    function batalkanModePilih() {
+        checkboxes.forEach(checkbox => checkbox.checked = false);
+
+        if (pilihSemua) {
+            pilihSemua.checked = false;
+            pilihSemua.indeterminate = false;
+        }
+
+        kolomPilihan.forEach(kolom => kolom.classList.add('d-none'));
+        kolomAksi.forEach(kolom => kolom.classList.remove('d-none'));
+
+        tombolModePilih.classList.remove('d-none');
+        areaAksiMassal.classList.add('d-none');
+        areaAksiMassal.classList.remove('d-flex');
+
+        perbaruiPilihan();
+    }
+
+    tombolModePilih?.addEventListener('click', aktifkanModePilih);
+    tombolBatalPilih?.addEventListener('click', batalkanModePilih);
+
+    pilihSemua?.addEventListener('change', function () {
+        checkboxes.forEach(checkbox => checkbox.checked = pilihSemua.checked);
+        perbaruiPilihan();
+    });
+
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', perbaruiPilihan);
+    });
+
+    formHapus?.addEventListener('submit', function (event) {
+        const terpilih = document.querySelectorAll('.checkbox-barang:checked').length;
+
+        if (terpilih === 0) {
+            event.preventDefault();
+            alert('Pilih minimal satu barang terlebih dahulu.');
+            return;
+        }
+
+        if (!confirm('Yakin ingin memindahkan ' + terpilih + ' barang ke Sampah?')) {
+            event.preventDefault();
+        }
+    });
+
+    perbaruiPilihan();
+});
+</script>
+@endif
 
 @endsection

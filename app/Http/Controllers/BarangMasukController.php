@@ -156,7 +156,7 @@ class BarangMasukController extends Controller
     }
 
     /**
-     * Pindahkan barang masuk dan pengeluaran otomatis ke Sampah.
+     * Pindahkan satu barang masuk dan pengeluaran otomatis ke Sampah.
      */
     public function destroy(BarangMasuk $barangMasuk)
     {
@@ -166,18 +166,79 @@ class BarangMasukController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Kurangi stok sesuai transaksi.
             $barang->decrement('stok', $barangMasuk->jumlah);
 
-            // Pindahkan pengeluaran otomatis ke Sampah.
             $barangMasuk->pengeluaran()->delete();
 
-            // Pindahkan transaksi barang masuk ke Sampah.
             $barangMasuk->delete();
         });
 
         return redirect()
             ->route('barang-masuk.index')
             ->with('success', 'Data barang masuk berhasil dipindahkan ke Sampah.');
+    }
+
+    /**
+     * Pindahkan beberapa barang masuk dan pengeluaran otomatis ke Sampah.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct',
+        ]);
+
+        $ids = $validated['ids'];
+
+        DB::transaction(function () use ($ids) {
+
+            $barangMasuks = BarangMasuk::whereIn('id', $ids)
+                ->orderBy('barang_id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($barangMasuks->count() !== count($ids)) {
+                throw new \RuntimeException(
+                    'Sebagian transaksi tidak ditemukan atau sudah berada di Sampah.'
+                );
+            }
+
+            // Kunci data barang agar perubahan stok aman.
+            $barangIds = $barangMasuks
+                ->pluck('barang_id')
+                ->unique()
+                ->sort()
+                ->values();
+
+            $barangs = Barang::withTrashed()
+                ->whereIn('id', $barangIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($barangs->count() !== $barangIds->count()) {
+                throw new \RuntimeException(
+                    'Data barang terkait tidak ditemukan.'
+                );
+            }
+
+            foreach ($barangMasuks as $barangMasuk) {
+                $barang = $barangs->get($barangMasuk->barang_id);
+
+                // Kurangi stok sesuai jumlah transaksi.
+                $barang->decrement('stok', $barangMasuk->jumlah);
+
+                // Pindahkan pengeluaran otomatis ke Sampah.
+                $barangMasuk->pengeluaran()->delete();
+
+                // Pindahkan transaksi ke Sampah.
+                $barangMasuk->delete();
+            }
+        });
+
+        return redirect()
+            ->route('barang-masuk.index')
+            ->with('success', count($ids) . ' transaksi barang masuk berhasil dipindahkan ke Sampah.');
     }
 }

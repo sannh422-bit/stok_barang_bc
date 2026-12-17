@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Pengeluaran;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PengeluaranController extends Controller
 {
@@ -14,14 +16,12 @@ class PengeluaranController extends Controller
     {
         $query = Pengeluaran::query();
 
-        // Pencarian nama pengeluaran.
         if ($request->filled('search')) {
             $search = $request->search;
 
             $query->where('nama_pengeluaran', 'like', '%' . $search . '%');
         }
 
-        // Filter jenis pengeluaran.
         if ($request->filled('jenis_pengeluaran')) {
             $query->where(
                 'jenis_pengeluaran',
@@ -29,12 +29,10 @@ class PengeluaranController extends Controller
             );
         }
 
-        // Filter tanggal mulai.
         if ($request->filled('tanggal_mulai')) {
             $query->whereDate('tanggal', '>=', $request->tanggal_mulai);
         }
 
-        // Filter tanggal akhir.
         if ($request->filled('tanggal_akhir')) {
             $query->whereDate('tanggal', '<=', $request->tanggal_akhir);
         }
@@ -73,7 +71,6 @@ class PengeluaranController extends Controller
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        // Pengeluaran manual tidak terhubung dengan Barang Masuk.
         $validated['barang_masuk_id'] = null;
 
         Pengeluaran::create($validated);
@@ -96,7 +93,6 @@ class PengeluaranController extends Controller
      */
     public function edit(Pengeluaran $pengeluaran)
     {
-        // Pengeluaran dari Barang Masuk tidak boleh diedit manual.
         if ($pengeluaran->barang_masuk_id !== null) {
             return redirect()
                 ->route('pengeluaran.index')
@@ -140,7 +136,6 @@ class PengeluaranController extends Controller
      */
     public function destroy(Pengeluaran $pengeluaran)
     {
-        // Pengeluaran pembelian harus dikelola melalui Barang Masuk.
         if ($pengeluaran->barang_masuk_id !== null) {
             return redirect()
                 ->route('pengeluaran.index')
@@ -152,5 +147,50 @@ class PengeluaranController extends Controller
         return redirect()
             ->route('pengeluaran.index')
             ->with('success', 'Pengeluaran berhasil dipindahkan ke Sampah.');
+    }
+
+    /**
+     * Memindahkan beberapa pengeluaran manual ke Sampah.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct',
+        ]);
+
+        $jumlah = DB::transaction(function () use ($validated) {
+
+            $pengeluarans = Pengeluaran::whereIn('id', $validated['ids'])
+                ->lockForUpdate()
+                ->get();
+
+            if ($pengeluarans->count() !== count($validated['ids'])) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Ada data pengeluaran yang tidak ditemukan atau sudah berada di Sampah. Silakan muat ulang halaman.',
+                ]);
+            }
+
+            // Pastikan tidak ada pengeluaran otomatis dari Barang Masuk.
+            $adaOtomatis = $pengeluarans->contains(function ($pengeluaran) {
+                return $pengeluaran->barang_masuk_id !== null;
+            });
+
+            if ($adaOtomatis) {
+                throw ValidationException::withMessages([
+                    'ids' => 'Pengeluaran otomatis dari Barang Masuk tidak dapat dihapus secara terpisah.',
+                ]);
+            }
+
+            foreach ($pengeluarans as $pengeluaran) {
+                $pengeluaran->delete();
+            }
+
+            return $pengeluarans->count();
+        });
+
+        return redirect()
+            ->route('pengeluaran.index')
+            ->with('success', $jumlah . ' data pengeluaran berhasil dipindahkan ke Sampah.');
     }
 }
